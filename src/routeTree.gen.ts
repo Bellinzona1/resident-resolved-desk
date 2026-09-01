@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as InicioRouteImport } from './routes/inicio'
 import { Route as NuevoRouteImport } from './routes/nuevo'
+import { Route as GestionClaimIdRouteImport } from './routes/gestion.$claimId'
 import { Route as ReclamoClaimIdRouteImport } from './routes/reclamo.$claimId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,11 @@ const NuevoRoute = NuevoRouteImport.update({
   path: '/nuevo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GestionClaimIdRoute = GestionClaimIdRouteImport.update({
+  id: '/gestion/$claimId',
+  path: '/gestion/$claimId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReclamoClaimIdRoute = ReclamoClaimIdRouteImport.update({
   id: '/reclamo/$claimId',
   path: '/reclamo/$claimId',
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/inicio': typeof InicioRoute
   '/nuevo': typeof NuevoRoute
+  '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
 }
 export interface FileRoutesByTo {
@@ -61,6 +68,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/inicio': typeof InicioRoute
   '/nuevo': typeof NuevoRoute
+  '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
 }
 export interface FileRoutesById {
@@ -70,14 +78,28 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/inicio': typeof InicioRoute
   '/nuevo': typeof NuevoRoute
+  '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/auth' | '/inicio' | '/nuevo' | '/reclamo/$claimId'
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/inicio'
+    | '/nuevo'
+    | '/gestion/$claimId'
+    | '/reclamo/$claimId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/auth' | '/inicio' | '/nuevo' | '/reclamo/$claimId'
+  to:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/inicio'
+    | '/nuevo'
+    | '/gestion/$claimId'
+    | '/reclamo/$claimId'
   id:
     | '__root__'
     | '/'
@@ -85,6 +107,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/inicio'
     | '/nuevo'
+    | '/gestion/$claimId'
     | '/reclamo/$claimId'
   fileRoutesById: FileRoutesById
 }
@@ -94,6 +117,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   InicioRoute: typeof InicioRoute
   NuevoRoute: typeof NuevoRoute
+  GestionClaimIdRoute: typeof GestionClaimIdRoute
   ReclamoClaimIdRoute: typeof ReclamoClaimIdRoute
 }
 
@@ -134,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NuevoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gestion/$claimId': {
+      id: '/gestion/$claimId'
+      path: '/gestion/$claimId'
+      fullPath: '/gestion/$claimId'
+      preLoaderRoute: typeof GestionClaimIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reclamo/$claimId': {
       id: '/reclamo/$claimId'
       path: '/reclamo/$claimId'
@@ -150,6 +181,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   InicioRoute: InicioRoute,
   NuevoRoute: NuevoRoute,
+  GestionClaimIdRoute: GestionClaimIdRoute,
   ReclamoClaimIdRoute: ReclamoClaimIdRoute,
 }
 export const routeTree = rootRouteImport
