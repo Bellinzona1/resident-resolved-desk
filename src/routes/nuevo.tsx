@@ -71,7 +71,7 @@ function NewClaim() {
           title,
           description,
           location: location || null,
-          occurred_on: occurredOn || undefined,
+          ...(occurredOn ? { occurred_on: occurredOn } : {}),
         })
         .select("id")
         .single();
