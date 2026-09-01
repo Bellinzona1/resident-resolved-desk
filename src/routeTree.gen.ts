@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContratistasRouteImport } from './routes/contratistas'
 import { Route as EdificiosRouteImport } from './routes/edificios'
 import { Route as InicioRouteImport } from './routes/inicio'
+import { Route as NotificacionesRouteImport } from './routes/notificaciones'
 import { Route as NuevoRouteImport } from './routes/nuevo'
 import { Route as GestionClaimIdRouteImport } from './routes/gestion.$claimId'
 import { Route as ReclamoClaimIdRouteImport } from './routes/reclamo.$claimId'
@@ -49,6 +50,11 @@ const InicioRoute = InicioRouteImport.update({
   path: '/inicio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NotificacionesRoute = NotificacionesRouteImport.update({
+  id: '/notificaciones',
+  path: '/notificaciones',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NuevoRoute = NuevoRouteImport.update({
   id: '/nuevo',
   path: '/nuevo',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/contratistas': typeof ContratistasRoute
   '/edificios': typeof EdificiosRoute
   '/inicio': typeof InicioRoute
+  '/notificaciones': typeof NotificacionesRoute
   '/nuevo': typeof NuevoRoute
   '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/contratistas': typeof ContratistasRoute
   '/edificios': typeof EdificiosRoute
   '/inicio': typeof InicioRoute
+  '/notificaciones': typeof NotificacionesRoute
   '/nuevo': typeof NuevoRoute
   '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/contratistas': typeof ContratistasRoute
   '/edificios': typeof EdificiosRoute
   '/inicio': typeof InicioRoute
+  '/notificaciones': typeof NotificacionesRoute
   '/nuevo': typeof NuevoRoute
   '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/contratistas'
     | '/edificios'
     | '/inicio'
+    | '/notificaciones'
     | '/nuevo'
     | '/gestion/$claimId'
     | '/reclamo/$claimId'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/contratistas'
     | '/edificios'
     | '/inicio'
+    | '/notificaciones'
     | '/nuevo'
     | '/gestion/$claimId'
     | '/reclamo/$claimId'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/contratistas'
     | '/edificios'
     | '/inicio'
+    | '/notificaciones'
     | '/nuevo'
     | '/gestion/$claimId'
     | '/reclamo/$claimId'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   ContratistasRoute: typeof ContratistasRoute
   EdificiosRoute: typeof EdificiosRoute
   InicioRoute: typeof InicioRoute
+  NotificacionesRoute: typeof NotificacionesRoute
   NuevoRoute: typeof NuevoRoute
   GestionClaimIdRoute: typeof GestionClaimIdRoute
   ReclamoClaimIdRoute: typeof ReclamoClaimIdRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InicioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/notificaciones': {
+      id: '/notificaciones'
+      path: '/notificaciones'
+      fullPath: '/notificaciones'
+      preLoaderRoute: typeof NotificacionesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/nuevo': {
       id: '/nuevo'
       path: '/nuevo'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContratistasRoute: ContratistasRoute,
   EdificiosRoute: EdificiosRoute,
   InicioRoute: InicioRoute,
+  NotificacionesRoute: NotificacionesRoute,
   NuevoRoute: NuevoRoute,
   GestionClaimIdRoute: GestionClaimIdRoute,
   ReclamoClaimIdRoute: ReclamoClaimIdRoute,
