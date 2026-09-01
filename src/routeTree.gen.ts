@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ContratistasRouteImport } from './routes/contratistas'
+import { Route as EdificiosRouteImport } from './routes/edificios'
+import { Route as InicioRouteImport } from './routes/inicio'
+import { Route as NotificacionesRouteImport } from './routes/notificaciones'
+import { Route as NuevoRouteImport } from './routes/nuevo'
+import { Route as GestionClaimIdRouteImport } from './routes/gestion.$claimId'
+import { Route as ReclamoClaimIdRouteImport } from './routes/reclamo.$claimId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContratistasRoute = ContratistasRouteImport.update({
+  id: '/contratistas',
+  path: '/contratistas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EdificiosRoute = EdificiosRouteImport.update({
+  id: '/edificios',
+  path: '/edificios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InicioRoute = InicioRouteImport.update({
+  id: '/inicio',
+  path: '/inicio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificacionesRoute = NotificacionesRouteImport.update({
+  id: '/notificaciones',
+  path: '/notificaciones',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NuevoRoute = NuevoRouteImport.update({
+  id: '/nuevo',
+  path: '/nuevo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GestionClaimIdRoute = GestionClaimIdRouteImport.update({
+  id: '/gestion/$claimId',
+  path: '/gestion/$claimId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReclamoClaimIdRoute = ReclamoClaimIdRouteImport.update({
+  id: '/reclamo/$claimId',
+  path: '/reclamo/$claimId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
+  '/contratistas': typeof ContratistasRoute
+  '/edificios': typeof EdificiosRoute
+  '/inicio': typeof InicioRoute
+  '/notificaciones': typeof NotificacionesRoute
+  '/nuevo': typeof NuevoRoute
+  '/gestion/$claimId': typeof GestionClaimIdRoute
+  '/reclamo/$claimId': typeof ReclamoClaimIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
+  '/contratistas': typeof ContratistasRoute
+  '/edificios': typeof EdificiosRoute
+  '/inicio': typeof InicioRoute
+  '/notificaciones': typeof NotificacionesRoute
+  '/nuevo': typeof NuevoRoute
+  '/gestion/$claimId': typeof GestionClaimIdRoute
+  '/reclamo/$claimId': typeof ReclamoClaimIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
+  '/contratistas': typeof ContratistasRoute
+  '/edificios': typeof EdificiosRoute
+  '/inicio': typeof InicioRoute
+  '/notificaciones': typeof NotificacionesRoute
+  '/nuevo': typeof NuevoRoute
+  '/gestion/$claimId': typeof GestionClaimIdRoute
+  '/reclamo/$claimId': typeof ReclamoClaimIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/contratistas'
+    | '/edificios'
+    | '/inicio'
+    | '/notificaciones'
+    | '/nuevo'
+    | '/gestion/$claimId'
+    | '/reclamo/$claimId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/contratistas'
+    | '/edificios'
+    | '/inicio'
+    | '/notificaciones'
+    | '/nuevo'
+    | '/gestion/$claimId'
+    | '/reclamo/$claimId'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/contratistas'
+    | '/edificios'
+    | '/inicio'
+    | '/notificaciones'
+    | '/nuevo'
+    | '/gestion/$claimId'
+    | '/reclamo/$claimId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  AuthRoute: typeof AuthRoute
+  ContratistasRoute: typeof ContratistasRoute
+  EdificiosRoute: typeof EdificiosRoute
+  InicioRoute: typeof InicioRoute
+  NotificacionesRoute: typeof NotificacionesRoute
+  NuevoRoute: typeof NuevoRoute
+  GestionClaimIdRoute: typeof GestionClaimIdRoute
+  ReclamoClaimIdRoute: typeof ReclamoClaimIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +169,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contratistas': {
+      id: '/contratistas'
+      path: '/contratistas'
+      fullPath: '/contratistas'
+      preLoaderRoute: typeof ContratistasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/edificios': {
+      id: '/edificios'
+      path: '/edificios'
+      fullPath: '/edificios'
+      preLoaderRoute: typeof EdificiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inicio': {
+      id: '/inicio'
+      path: '/inicio'
+      fullPath: '/inicio'
+      preLoaderRoute: typeof InicioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notificaciones': {
+      id: '/notificaciones'
+      path: '/notificaciones'
+      fullPath: '/notificaciones'
+      preLoaderRoute: typeof NotificacionesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nuevo': {
+      id: '/nuevo'
+      path: '/nuevo'
+      fullPath: '/nuevo'
+      preLoaderRoute: typeof NuevoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gestion/$claimId': {
+      id: '/gestion/$claimId'
+      path: '/gestion/$claimId'
+      fullPath: '/gestion/$claimId'
+      preLoaderRoute: typeof GestionClaimIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reclamo/$claimId': {
+      id: '/reclamo/$claimId'
+      path: '/reclamo/$claimId'
+      fullPath: '/reclamo/$claimId'
+      preLoaderRoute: typeof ReclamoClaimIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  AuthRoute: AuthRoute,
+  ContratistasRoute: ContratistasRoute,
+  EdificiosRoute: EdificiosRoute,
+  InicioRoute: InicioRoute,
+  NotificacionesRoute: NotificacionesRoute,
+  NuevoRoute: NuevoRoute,
+  GestionClaimIdRoute: GestionClaimIdRoute,
+  ReclamoClaimIdRoute: ReclamoClaimIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

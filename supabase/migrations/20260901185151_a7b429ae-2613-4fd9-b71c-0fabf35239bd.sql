@@ -1,0 +1,3 @@
+CREATE POLICY "reclamos_lectura_autenticados" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'reclamos');
+CREATE POLICY "reclamos_subida_autenticados" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'reclamos' AND owner = auth.uid());
+CREATE POLICY "reclamos_borrado_propio" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'reclamos' AND owner = auth.uid());
