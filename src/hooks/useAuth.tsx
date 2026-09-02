@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { DEMO_SESSION_KEY } from "@/lib/demo";
+import { DEMO_RESIDENT, DEMO_SESSION_KEY } from "@/lib/demo";
 
 export type Membership = {
   unit_id: string;
@@ -24,7 +24,7 @@ type AuthState = {
   activeMembership: Membership | null;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
-  enterDemo: () => void;
+  enterDemo: (role?: "admin" | "residente") => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -91,11 +91,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    const demo = typeof window !== "undefined" && localStorage.getItem(DEMO_SESSION_KEY) === "admin";
-    if (demo) {
+    const demoRole = typeof window !== "undefined" ? localStorage.getItem(DEMO_SESSION_KEY) : null;
+    if (demoRole === "admin" || demoRole === "residente") {
       setIsDemo(true);
-      setIsAdmin(true);
-      setFullName("Administración Demo");
+      setIsAdmin(demoRole === "admin");
+      setFullName(demoRole === "admin" ? "Administración Demo" : DEMO_RESIDENT.full_name);
+      if (demoRole === "residente") {
+        setMemberships([DEMO_RESIDENT.membership]);
+        setActiveUnitIdState(DEMO_RESIDENT.membership.unit_id);
+      }
       setLoading(false);
       return () => {
         mounted = false;
@@ -148,16 +152,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsDemo(false);
         setIsAdmin(false);
         setFullName("");
+        setMemberships([]);
         window.location.assign("/auth");
         return;
       }
       await supabase.auth.signOut();
     },
-    enterDemo: () => {
-      localStorage.setItem(DEMO_SESSION_KEY, "admin");
+    enterDemo: (role: "admin" | "residente" = "admin") => {
+      localStorage.setItem(DEMO_SESSION_KEY, role);
       setIsDemo(true);
-      setIsAdmin(true);
-      setFullName("Administración Demo");
+      setIsAdmin(role === "admin");
+      setFullName(role === "admin" ? "Administración Demo" : DEMO_RESIDENT.full_name);
+      if (role === "residente") {
+        setMemberships([DEMO_RESIDENT.membership]);
+        setActiveUnitIdState(DEMO_RESIDENT.membership.unit_id);
+      } else {
+        setMemberships([]);
+        setActiveUnitIdState(null);
+      }
     },
   };
 

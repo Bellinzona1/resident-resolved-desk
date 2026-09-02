@@ -40,7 +40,7 @@ const inputClass =
   "w-full rounded-xl border border-border bg-background/50 px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-bio";
 
 function NewClaim() {
-  const { user, activeMembership, memberships, activeUnitId, setActiveUnitId } = useAuth();
+  const { user, activeMembership, memberships, activeUnitId, setActiveUnitId, isDemo } = useAuth();
   const navigate = useNavigate();
 
   const [category, setCategory] = useState<ClaimCategory>("plomeria");
@@ -54,6 +54,11 @@ function NewClaim() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDemo) {
+      toast.success("Reclamo enviado (simulado en el demo)");
+      void navigate({ to: "/inicio" });
+      return;
+    }
     if (!activeMembership || !user) {
       toast.error("Necesitás una unidad asignada para crear reclamos");
       return;

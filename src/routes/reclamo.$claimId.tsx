@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { Guard } from "@/components/nexa/Guard";
+import { DEMO_CLAIMS, DEMO_EVENTS } from "@/lib/demo";
 import { Panel } from "@/components/nexa/AppShell";
 import { StatusChip } from "@/components/nexa/StatusChip";
 import { EventHistory, TrackingSteps, type ClaimEvent } from "@/components/nexa/Tracking";
@@ -60,10 +62,18 @@ type Detail = {
 
 function ClaimDetail() {
   const { claimId } = Route.useParams();
+  const { isDemo } = useAuth();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["claim", claimId],
+    queryKey: ["claim", claimId, isDemo],
     queryFn: async () => {
+      if (isDemo) {
+        return {
+          claim: (DEMO_CLAIMS.find((c) => c.id === claimId) ?? null) as unknown as Detail | null,
+          events: DEMO_EVENTS as unknown as ClaimEvent[],
+          photos: [] as string[],
+        };
+      }
       const [claimRes, eventsRes, photosRes] = await Promise.all([
         supabase
           .from("claims")
