@@ -61,3 +61,17 @@ export const DEMO_NOTIFICATIONS = [
   { id: "demo-notification-2", title: "Visita programada", body: "Electro Sur visitará el edificio el 04/09/2026.", claim_id: "demo-claim-1046", read_at: null, created_at: "2026-09-01T15:30:00Z" },
   { id: "demo-notification-3", title: "Presupuesto disponible", body: "Ya podés revisar el presupuesto del reclamo #1045.", claim_id: "demo-claim-1045", read_at: "2026-09-01T12:00:00Z", created_at: "2026-08-31T18:40:00Z" },
 ];
+export const DEMO_RESIDENT = {
+  full_name: "Martín Gómez",
+  membership: {
+    unit_id: "demo-unit-1",
+    tenancy: "propietario" as const,
+    unit_label: "4° B",
+    building_id: "demo-building-1",
+    building_name: "Torre del Río",
+  },
+};
+
+export const DEMO_MY_CLAIMS = DEMO_CLAIMS.filter(
+  (c) => c.building_id === "demo-building-1",
+);
