@@ -27,7 +27,14 @@ type AuthState = {
   enterDemo: (role?: "admin" | "residente") => void;
 };
 
-const AuthContext = createContext<AuthState | null>(null);
+// Guardamos el contexto en globalThis para que el hot-reload (que puede crear
+// más de una instancia del módulo) no rompa el proveedor.
+const globalStore = globalThis as unknown as {
+  __nexaAuthContext?: ReturnType<typeof createContext<AuthState | null>>;
+};
+const AuthContext =
+  globalStore.__nexaAuthContext ?? createContext<AuthState | null>(null);
+globalStore.__nexaAuthContext = AuthContext;
 
 const ACTIVE_UNIT_KEY = "nexa.activeUnit";
 
