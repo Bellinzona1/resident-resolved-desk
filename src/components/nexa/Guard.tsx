@@ -4,14 +4,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "./AppShell";
 
 export function Guard({ children, adminOnly }: { children: ReactNode; adminOnly?: boolean }) {
-  const { loading, session, isAdmin } = useAuth();
+  const { loading, session, isAdmin, isDemo } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!loading && !session) void navigate({ to: "/auth" });
-  }, [loading, session, navigate]);
+    if (!loading && !session && !isDemo) void navigate({ to: "/auth" });
+  }, [loading, session, isDemo, navigate]);
 
-  if (loading || !session) {
+  if (loading || (!session && !isDemo)) {
     return (
       <div className="grid min-h-screen place-items-center bg-background text-sm text-muted-foreground">
         Cargando…

@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { DEMO_BUILDINGS, DEMO_CLAIMS } from "@/lib/demo";
 import { Guard } from "@/components/nexa/Guard";
 import { Panel } from "@/components/nexa/AppShell";
 import { StatusChip } from "@/components/nexa/StatusChip";
@@ -57,14 +59,16 @@ const selectClass =
   "rounded-xl border border-border bg-background/50 px-3 py-2 text-sm text-foreground outline-none focus:border-bio";
 
 function AdminBoard() {
+  const { isDemo } = useAuth();
   const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
   const [buildingId, setBuildingId] = useState("");
   const [search, setSearch] = useState("");
 
   const { data: buildings } = useQuery({
-    queryKey: ["buildings"],
+    queryKey: ["buildings", isDemo],
     queryFn: async () => {
+      if (isDemo) return DEMO_BUILDINGS.map(({ id, name }) => ({ id, name }));
       const { data, error } = await supabase.from("buildings").select("id, name").order("name");
       if (error) throw error;
       return data;
@@ -72,8 +76,15 @@ function AdminBoard() {
   });
 
   const { data: claims, isLoading } = useQuery({
-    queryKey: ["admin-claims", status, category, buildingId],
+    queryKey: ["admin-claims", isDemo, status, category, buildingId],
     queryFn: async () => {
+      if (isDemo) {
+        return DEMO_CLAIMS.filter((claim) =>
+          (!status || claim.status === status) &&
+          (!category || claim.category === category) &&
+          (!buildingId || claim.building_id === buildingId),
+        ) as Row[];
+      }
       let q = supabase
         .from("claims")
         .select(
