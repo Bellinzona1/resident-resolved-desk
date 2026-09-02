@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { DEMO_MY_CLAIMS } from "@/lib/demo";
 import { Guard } from "@/components/nexa/Guard";
 import { Panel } from "@/components/nexa/AppShell";
 import { StatusChip } from "@/components/nexa/StatusChip";
@@ -46,11 +47,12 @@ type ClaimRow = {
 };
 
 function Dashboard() {
-  const { fullName, activeMembership, memberships } = useAuth();
+  const { fullName, activeMembership, memberships, isDemo } = useAuth();
 
   const { data: claims, isLoading } = useQuery({
-    queryKey: ["my-claims"],
+    queryKey: ["my-claims", isDemo],
     queryFn: async () => {
+      if (isDemo) return DEMO_MY_CLAIMS as unknown as ClaimRow[];
       const { data, error } = await supabase
         .from("claims")
         .select("id, number, title, category, status, created_at, units(label)")

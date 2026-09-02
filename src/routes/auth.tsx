@@ -277,6 +277,16 @@ function AuthPage() {
               >
                 Entrar al demo como administrador
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  enterDemo("residente");
+                  window.location.assign("/inicio");
+                }}
+                className="mt-2 w-full rounded-2xl border border-border bg-card py-3 text-sm font-semibold transition hover:bg-secondary"
+              >
+                Entrar al demo como residente
+              </button>
               <p className="mt-2 text-center text-xs text-muted-foreground">
                 No requiere email, contraseña ni conexión a la base de datos.
               </p>
