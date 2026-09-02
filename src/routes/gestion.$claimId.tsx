@@ -9,6 +9,7 @@ import { StatusChip } from "@/components/nexa/StatusChip";
 import { EventHistory, TrackingSteps, type ClaimEvent } from "@/components/nexa/Tracking";
 import { PhotoGrid } from "@/components/nexa/PhotoGrid";
 import { useAuth } from "@/hooks/useAuth";
+import { DEMO_CLAIMS, DEMO_CONTRACTORS, DEMO_EVENTS } from "@/lib/demo";
 import {
   CATEGORY_LABEL,
   CLAIM_PRIORITIES,
@@ -68,12 +69,19 @@ const inputClass =
 
 function ManageClaim() {
   const { claimId } = Route.useParams();
-  const { fullName, user } = useAuth();
+  const { fullName, user, isDemo } = useAuth();
   const qc = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-claim", claimId],
+    queryKey: ["admin-claim", claimId, isDemo],
     queryFn: async () => {
+      if (isDemo) {
+        return {
+          claim: (DEMO_CLAIMS.find((item) => item.id === claimId) ?? null) as Detail | null,
+          events: DEMO_EVENTS,
+          photos: [],
+        };
+      }
       const [claimRes, eventsRes, photosRes] = await Promise.all([
         supabase
           .from("claims")
@@ -99,8 +107,9 @@ function ManageClaim() {
   });
 
   const { data: contractors } = useQuery({
-    queryKey: ["contractors"],
+    queryKey: ["contractors", isDemo],
     queryFn: async () => {
+      if (isDemo) return DEMO_CONTRACTORS.map(({ id, name, trade }) => ({ id, name, trade }));
       const { data, error } = await supabase
         .from("contractors")
         .select("id, name, trade")
@@ -137,6 +146,7 @@ function ManageClaim() {
 
   const save = useMutation({
     mutationFn: async () => {
+      if (isDemo) return;
       const { error } = await supabase
         .from("claims")
         .update({
@@ -164,7 +174,7 @@ function ManageClaim() {
     },
     onSuccess: () => {
       setComment("");
-      toast.success("Reclamo actualizado");
+      toast.success(isDemo ? "Cambio simulado en el demo" : "Reclamo actualizado");
       void qc.invalidateQueries({ queryKey: ["admin-claim", claimId] });
       void qc.invalidateQueries({ queryKey: ["admin-claims"] });
     },

@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Guard } from "@/components/nexa/Guard";
 import { Panel } from "@/components/nexa/AppShell";
 import { CATEGORY_LABEL, CLAIM_CATEGORIES, type ClaimCategory } from "@/lib/nexa";
+import { useAuth } from "@/hooks/useAuth";
+import { DEMO_CONTRACTORS } from "@/lib/demo";
 
 export const Route = createFileRoute("/contratistas")({
   head: () => ({
@@ -34,6 +36,7 @@ const inputClass =
   "w-full rounded-xl border border-border bg-background/50 px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-bio";
 
 function Contractors() {
+  const { isDemo } = useAuth();
   const qc = useQueryClient();
   const [form, setForm] = useState({
     name: "",
@@ -45,8 +48,9 @@ function Contractors() {
   });
 
   const { data: contractors, isLoading } = useQuery({
-    queryKey: ["contractors-admin"],
+    queryKey: ["contractors-admin", isDemo],
     queryFn: async () => {
+      if (isDemo) return DEMO_CONTRACTORS;
       const { data, error } = await supabase
         .from("contractors")
         .select("id, name, trade, phone, email, cuit, notes")
@@ -58,6 +62,7 @@ function Contractors() {
 
   const create = useMutation({
     mutationFn: async () => {
+      if (isDemo) return;
       const { error } = await supabase.from("contractors").insert({
         name: form.name,
         trade: form.trade,
@@ -69,7 +74,7 @@ function Contractors() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Contratista agregado");
+      toast.success(isDemo ? "Alta simulada en el demo" : "Contratista agregado");
       setForm({ name: "", trade: "plomeria", phone: "", email: "", cuit: "", notes: "" });
       void qc.invalidateQueries({ queryKey: ["contractors-admin"] });
       void qc.invalidateQueries({ queryKey: ["contractors"] });
@@ -79,11 +84,12 @@ function Contractors() {
 
   const remove = useMutation({
     mutationFn: async (id: string) => {
+      if (isDemo) return;
       const { error } = await supabase.from("contractors").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Contratista eliminado");
+      toast.success(isDemo ? "Eliminación simulada en el demo" : "Contratista eliminado");
       void qc.invalidateQueries({ queryKey: ["contractors-admin"] });
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "No pudimos eliminarlo"),

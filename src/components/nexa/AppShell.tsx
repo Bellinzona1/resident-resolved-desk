@@ -26,7 +26,7 @@ const adminNav = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { fullName, isAdmin, activeMembership, memberships, setActiveUnitId, signOut } = useAuth();
+  const { fullName, isAdmin, isDemo, activeMembership, memberships, setActiveUnitId, signOut } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
@@ -46,7 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <p className="font-display text-lg font-semibold">Nexa</p>
               <p className="text-[11px] text-muted-foreground">
                 {isAdmin
-                  ? "Administración"
+                  ? isDemo ? "Administración · Modo demo" : "Administración"
                   : activeMembership
                     ? `${activeMembership.building_name} · Unidad ${activeMembership.unit_label}`
                     : "Sin unidad asignada"}
