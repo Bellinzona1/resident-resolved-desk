@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Guard } from "@/components/nexa/Guard";
 import { Panel } from "@/components/nexa/AppShell";
 import { CATEGORY_LABEL, type ClaimCategory, type ClaimStatus } from "@/lib/nexa";
+import { useAuth } from "@/hooks/useAuth";
+import { DEMO_BUILDINGS, DEMO_CLAIMS, DEMO_UNITS } from "@/lib/demo";
 
 export const Route = createFileRoute("/edificios")({
   head: () => ({
@@ -29,9 +31,13 @@ export const Route = createFileRoute("/edificios")({
 });
 
 function Buildings() {
+  const { isDemo } = useAuth();
   const { data, isLoading } = useQuery({
-    queryKey: ["buildings-overview"],
+    queryKey: ["buildings-overview", isDemo],
     queryFn: async () => {
+      if (isDemo) {
+        return { buildings: DEMO_BUILDINGS, units: DEMO_UNITS, claims: DEMO_CLAIMS };
+      }
       const [buildingsRes, unitsRes, claimsRes] = await Promise.all([
         supabase.from("buildings").select("id, name, address, units_count").order("name"),
         supabase.from("units").select("id, label, building_id").order("label"),

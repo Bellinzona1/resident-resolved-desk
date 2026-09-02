@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { DEMO_SESSION_KEY } from "@/lib/demo";
 
 export type Membership = {
   unit_id: string;
@@ -16,12 +17,14 @@ type AuthState = {
   user: User | null;
   fullName: string;
   isAdmin: boolean;
+  isDemo: boolean;
   memberships: Membership[];
   activeUnitId: string | null;
   setActiveUnitId: (id: string) => void;
   activeMembership: Membership | null;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
+  enterDemo: () => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -33,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [fullName, setFullName] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isDemo, setIsDemo] = useState(false);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [activeUnitId, setActiveUnitIdState] = useState<string | null>(null);
 
@@ -87,6 +91,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
+    const demo = typeof window !== "undefined" && localStorage.getItem(DEMO_SESSION_KEY) === "admin";
+    if (demo) {
+      setIsDemo(true);
+      setIsAdmin(true);
+      setFullName("Administración Demo");
+      setLoading(false);
+      return () => {
+        mounted = false;
+      };
+    }
+
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (!mounted) return;
       setSession(newSession);
@@ -118,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user: session?.user ?? null,
     fullName,
     isAdmin,
+    isDemo,
     memberships,
     activeUnitId,
     setActiveUnitId,
@@ -127,7 +143,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loadProfile(data.session);
     },
     signOut: async () => {
+      if (isDemo) {
+        localStorage.removeItem(DEMO_SESSION_KEY);
+        setIsDemo(false);
+        setIsAdmin(false);
+        setFullName("");
+        window.location.assign("/auth");
+        return;
+      }
       await supabase.auth.signOut();
+    },
+    enterDemo: () => {
+      localStorage.setItem(DEMO_SESSION_KEY, "admin");
+      setIsDemo(true);
+      setIsAdmin(true);
+      setFullName("Administración Demo");
     },
   };
 

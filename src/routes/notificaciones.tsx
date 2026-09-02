@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Guard } from "@/components/nexa/Guard";
 import { Panel } from "@/components/nexa/AppShell";
 import { formatDateTime } from "@/lib/nexa";
+import { useAuth } from "@/hooks/useAuth";
+import { DEMO_NOTIFICATIONS } from "@/lib/demo";
 
 export const Route = createFileRoute("/notificaciones")({
   head: () => ({
@@ -28,11 +30,13 @@ export const Route = createFileRoute("/notificaciones")({
 });
 
 function Notifications() {
+  const { isDemo } = useAuth();
   const qc = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["notifications"],
+    queryKey: ["notifications", isDemo],
     queryFn: async () => {
+      if (isDemo) return DEMO_NOTIFICATIONS;
       const { data, error } = await supabase
         .from("notifications")
         .select("id, title, body, claim_id, read_at, created_at")
@@ -44,6 +48,7 @@ function Notifications() {
 
   const markAll = useMutation({
     mutationFn: async () => {
+      if (isDemo) return;
       const { error } = await supabase
         .from("notifications")
         .update({ read_at: new Date().toISOString() })

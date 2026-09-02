@@ -27,7 +27,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const { session, loading } = useAuth();
+  const { session, loading, isDemo, enterDemo } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
@@ -40,8 +40,8 @@ function AuthPage() {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    if (!loading && session) void navigate({ to: "/inicio" });
-  }, [loading, session, navigate]);
+    if (!loading && (session || isDemo)) void navigate({ to: isDemo ? "/admin" : "/inicio" });
+  }, [loading, session, isDemo, navigate]);
 
   const { data: buildings } = useQuery({
     queryKey: ["buildings-public"],
@@ -266,6 +266,20 @@ function AuthPage() {
               >
                 Continuar con Google
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  enterDemo();
+                  window.location.assign("/admin");
+                }}
+                className="mt-3 w-full rounded-2xl border border-bio/50 bg-bio/10 py-3 text-sm font-semibold text-bio transition hover:bg-bio/20"
+              >
+                Entrar al demo como administrador
+              </button>
+              <p className="mt-2 text-center text-xs text-muted-foreground">
+                No requiere email, contraseña ni conexión a la base de datos.
+              </p>
             </>
           )}
         </div>
