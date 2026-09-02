@@ -271,7 +271,7 @@ function AuthPage() {
                 type="button"
                 onClick={() => {
                   enterDemo();
-                  void navigate({ to: "/admin" });
+                  window.location.assign("/admin");
                 }}
                 className="mt-3 w-full rounded-2xl border border-bio/50 bg-bio/10 py-3 text-sm font-semibold text-bio transition hover:bg-bio/20"
               >
