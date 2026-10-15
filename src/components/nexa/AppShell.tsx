@@ -30,7 +30,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { fullName, isAdmin, isDemo, activeMembership, memberships, setActiveUnitId, signOut } =
     useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const navigation = isAdmin ? [...adminNav, ...residentNav] : [...residentNav];
+  const navigation = isAdmin
+    ? [...adminNav, { to: "/notificaciones", label: "Notificaciones", icon: Bell } as const]
+    : [...residentNav];
   const activePath = pathname.startsWith("/gestion/")
     ? "/admin"
     : pathname.startsWith("/reclamo/") || pathname === "/nuevo" || pathname === "/unirse"
@@ -161,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex min-w-0 items-center gap-3">
               {editing || detail ? (
                 <Link
-                  to={pathname.startsWith("/gestion/") ? "/admin" : "/inicio"}
+                  to={isAdmin ? "/admin" : "/inicio"}
                   aria-label="Volver a los reclamos"
                   className="grid size-11 shrink-0 place-items-center rounded-xl border border-border lg:hidden"
                 >
@@ -187,7 +189,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                       : "Gestionar reclamo"
                     : detail
                       ? "Tu reclamo"
-                      : (activeMembership?.building_name ?? pageName)}
+                      : isAdmin
+                        ? pageName
+                        : (activeMembership?.building_name ?? pageName)}
                 </p>
               </div>
             </div>
@@ -220,9 +224,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <p className="text-sm text-muted-foreground">
                   {isAdmin ? "Administrador" : "Residente"}
-                  {activeMembership ? ` · Unidad ${activeMembership.unit_label}` : ""}
+                  {!isAdmin && activeMembership ? ` · Unidad ${activeMembership.unit_label}` : ""}
                 </p>
-                {memberships.length > 1 && (
+                {!isAdmin && memberships.length > 1 && (
                   <label className="block space-y-2 text-sm">
                     <span>Unidad activa</span>
                     <select
@@ -239,26 +243,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </select>
                   </label>
                 )}
-                {isAdmin && (
+                {!isAdmin && (
                   <SheetClose asChild>
                     <Link
-                      to="/inicio"
+                      to="/unirse"
                       className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-4"
                     >
-                      <Home className="size-5" />
-                      Ir a mi vista de residente
+                      <Plus className="size-5" />
+                      Unirme a otra unidad
                     </Link>
                   </SheetClose>
                 )}
-                <SheetClose asChild>
-                  <Link
-                    to="/unirse"
-                    className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-4"
-                  >
-                    <Plus className="size-5" />
-                    Unirme a otra unidad
-                  </Link>
-                </SheetClose>
                 {isDemo && (
                   <p className="rounded-xl bg-warn/5 p-4 text-sm leading-relaxed text-muted-foreground">
                     Modo demo. Los edificios y las invitaciones se guardan solo en este navegador;

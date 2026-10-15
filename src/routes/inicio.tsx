@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -37,12 +37,13 @@ export const Route = createFileRoute("/inicio")({
       },
     ],
   }),
-  component: () => (
-    <Guard>
-      <Dashboard />
-    </Guard>
-  ),
+  component: InicioPage,
 });
+
+function InicioPage() {
+  const { isAdmin } = useAuth();
+  return <Guard>{isAdmin ? <Navigate to="/admin" replace /> : <Dashboard />}</Guard>;
+}
 
 type ClaimRow = {
   id: string;
