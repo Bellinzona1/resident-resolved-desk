@@ -1,13 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { accessSearch, authDestination, normalizeCode } from "@/lib/access";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
-import { TENANCIES } from "@/lib/nexa";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search) => accessSearch.parse(search),
   head: () => ({
     meta: [
       { title: "Ingresar a Nexa" },
@@ -27,44 +27,24 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const { session, loading, isDemo, enterDemo } = useAuth();
+  const { session, loading, isDemo, isAdmin, enterDemo } = useAuth();
   const navigate = useNavigate();
+  const { codigo } = Route.useSearch();
+  const invitationCode = normalizeCode(codigo ?? "");
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [buildingId, setBuildingId] = useState("");
-  const [unitId, setUnitId] = useState("");
-  const [tenancy, setTenancy] = useState<(typeof TENANCIES)[number]>("propietario");
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    if (!loading && (session || isDemo)) void navigate({ to: isDemo ? "/admin" : "/inicio" });
-  }, [loading, session, isDemo, navigate]);
-
-  const { data: buildings } = useQuery({
-    queryKey: ["buildings-public"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("buildings").select("id, name").order("name");
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const { data: units } = useQuery({
-    queryKey: ["units-public", buildingId],
-    enabled: !!buildingId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("units")
-        .select("id, label")
-        .eq("building_id", buildingId)
-        .order("label");
-      if (error) throw error;
-      return data;
-    },
-  });
+    if (!loading && (session || isDemo)) {
+      if (invitationCode)
+        void navigate({ to: "/unirse", search: { codigo: invitationCode }, replace: true });
+      else void navigate({ to: isAdmin ? "/admin" : "/inicio", replace: true });
+    }
+  }, [loading, session, isDemo, isAdmin, invitationCode, navigate]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,30 +53,19 @@ function AuthPage() {
       if (mode === "login") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        void navigate({ to: "/inicio" });
+        // The auth effect preserves the invitation after the session is ready.
       } else {
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: `${window.location.origin}${authDestination(invitationCode)}`,
             data: { full_name: fullName },
           },
         });
         if (error) throw error;
 
-        if (data.session?.user) {
-          await finishSignup(data.session.user.id);
-          void navigate({ to: "/inicio" });
-        } else {
-          if (typeof window !== "undefined") {
-            localStorage.setItem(
-              "nexa.pendingUnit",
-              JSON.stringify({ unitId, tenancy, fullName }),
-            );
-          }
-          setPending(true);
-        }
+        if (!data.session) setPending(true);
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No pudimos completar la operación");
@@ -105,23 +74,16 @@ function AuthPage() {
     }
   };
 
-  const finishSignup = async (uid: string) => {
-    await supabase.from("profiles").upsert({ id: uid, email, full_name: fullName });
-    if (unitId) {
-      await supabase.from("unit_members").insert({ unit_id: unitId, user_id: uid, tenancy });
-    }
-  };
-
   const google = async () => {
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+      redirect_uri: `${window.location.origin}${authDestination(invitationCode)}`,
     });
     if (result.error) {
       toast.error("No pudimos iniciar sesión con Google");
       return;
     }
     if (result.redirected) return;
-    void navigate({ to: "/inicio" });
+    // The auth effect chooses the destination after authentication.
   };
 
   return (
@@ -152,10 +114,19 @@ function AuthPage() {
             </div>
           ) : (
             <>
+              <h1 className="font-display text-2xl font-semibold">
+                {mode === "login" ? "Qué bueno verte de nuevo" : "Tu edificio, más cerca"}
+              </h1>
+              <p className="mb-6 mt-2 text-sm leading-relaxed text-muted-foreground">
+                {mode === "login"
+                  ? "Ingresá para seguir tus reclamos y ver las novedades."
+                  : "Creá tu cuenta para conectarte con la administración."}
+              </p>
               <div className="mb-6 flex gap-1 rounded-full border border-border bg-background/40 p-1 text-sm">
                 {(["login", "signup"] as const).map((m) => (
                   <button
                     key={m}
+                    aria-pressed={mode === m}
                     onClick={() => setMode(m)}
                     className={
                       mode === m
@@ -168,6 +139,11 @@ function AuthPage() {
                 ))}
               </div>
 
+              {invitationCode && (
+                <p className="mb-5 rounded-xl border border-bio/20 bg-bio/5 p-3 text-sm text-bio">
+                  Tu invitación está guardada. Ingresá o creá tu cuenta para unirte.
+                </p>
+              )}
               <form onSubmit={submit} className="space-y-3">
                 {mode === "signup" && (
                   <Field label="Nombre y apellido">
@@ -183,6 +159,8 @@ function AuthPage() {
                   <input
                     required
                     type="email"
+                    autoComplete="email"
+                    placeholder="nombre@ejemplo.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className={inputClass}
@@ -192,61 +170,13 @@ function AuthPage() {
                   <input
                     required
                     type="password"
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className={inputClass}
                   />
                 </Field>
-
-                {mode === "signup" && (
-                  <>
-                    <Field label="Edificio">
-                      <select
-                        required
-                        value={buildingId}
-                        onChange={(e) => {
-                          setBuildingId(e.target.value);
-                          setUnitId("");
-                        }}
-                        className={inputClass}
-                      >
-                        <option value="">Elegí tu edificio</option>
-                        {(buildings ?? []).map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.name}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Field label="Unidad / departamento">
-                      <select
-                        required
-                        value={unitId}
-                        onChange={(e) => setUnitId(e.target.value)}
-                        className={inputClass}
-                        disabled={!buildingId}
-                      >
-                        <option value="">Elegí tu unidad</option>
-                        {(units ?? []).map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.label}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Field label="Sos">
-                      <select
-                        value={tenancy}
-                        onChange={(e) => setTenancy(e.target.value as (typeof TENANCIES)[number])}
-                        className={inputClass}
-                      >
-                        <option value="propietario">Propietario</option>
-                        <option value="inquilino">Inquilino</option>
-                      </select>
-                    </Field>
-                  </>
-                )}
 
                 <button
                   disabled={busy}
@@ -257,7 +187,8 @@ function AuthPage() {
               </form>
 
               <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" /> o <span className="h-px flex-1 bg-border" />
+                <span className="h-px flex-1 bg-border" /> o{" "}
+                <span className="h-px flex-1 bg-border" />
               </div>
 
               <button
@@ -267,11 +198,19 @@ function AuthPage() {
                 Continuar con Google
               </button>
 
+              <div className="mb-1 mt-6 border-t border-border pt-5">
+                <p className="text-sm font-medium">Conocé Nexa</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Explorá una vista con datos de ejemplo.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => {
                   enterDemo();
-                  window.location.assign("/admin");
+                  window.location.assign(
+                    invitationCode ? authDestination(invitationCode) : "/admin",
+                  );
                 }}
                 className="mt-3 w-full rounded-2xl border border-bio/50 bg-bio/10 py-3 text-sm font-semibold text-bio transition hover:bg-bio/20"
               >
@@ -281,7 +220,7 @@ function AuthPage() {
                 type="button"
                 onClick={() => {
                   enterDemo("residente");
-                  window.location.assign("/inicio");
+                  window.location.assign(authDestination(invitationCode));
                 }}
                 className="mt-2 w-full rounded-2xl border border-border bg-card py-3 text-sm font-semibold transition hover:bg-secondary"
               >

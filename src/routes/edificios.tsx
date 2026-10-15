@@ -1,3 +1,6 @@
+import { BuildingInvitations, CreateBuildingButton } from "@/components/nexa/BuildingAccess";
+import { getDemoAccess } from "@/lib/access";
+import { EmptyState, ListSkeleton, LoadError, PageHeader } from "@/components/nexa/PageUI";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -5,7 +8,7 @@ import { Guard } from "@/components/nexa/Guard";
 import { Panel } from "@/components/nexa/AppShell";
 import { CATEGORY_LABEL, type ClaimCategory, type ClaimStatus } from "@/lib/nexa";
 import { useAuth } from "@/hooks/useAuth";
-import { DEMO_BUILDINGS, DEMO_CLAIMS, DEMO_UNITS } from "@/lib/demo";
+import { DEMO_CLAIMS } from "@/lib/demo";
 
 export const Route = createFileRoute("/edificios")({
   head: () => ({
@@ -32,11 +35,12 @@ export const Route = createFileRoute("/edificios")({
 
 function Buildings() {
   const { isDemo } = useAuth();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["buildings-overview", isDemo],
     queryFn: async () => {
       if (isDemo) {
-        return { buildings: DEMO_BUILDINGS, units: DEMO_UNITS, claims: DEMO_CLAIMS };
+        const demo = getDemoAccess();
+        return { buildings: demo.buildings, units: demo.units, claims: DEMO_CLAIMS };
       }
       const [buildingsRes, unitsRes, claimsRes] = await Promise.all([
         supabase.from("buildings").select("id, name, address, units_count").order("name"),
@@ -44,6 +48,8 @@ function Buildings() {
         supabase.from("claims").select("id, building_id, status, category"),
       ]);
       if (buildingsRes.error) throw buildingsRes.error;
+      if (unitsRes.error) throw unitsRes.error;
+      if (claimsRes.error) throw claimsRes.error;
       return {
         buildings: buildingsRes.data,
         units: unitsRes.data ?? [],
@@ -57,16 +63,30 @@ function Buildings() {
     },
   });
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Cargando…</p>;
+  if (isLoading) return <ListSkeleton />;
+  if (isError)
+    return (
+      <Panel>
+        <LoadError retry={refetch} />
+      </Panel>
+    );
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-semibold">Edificios</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Estructura de consorcios, unidades y actividad de reclamos.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Tus consorcios"
+        title="Edificios y unidades"
+        description="Registrá tus edificios e invitá a cada residente a su unidad."
+        action={<CreateBuildingButton />}
+      />
+      {data?.buildings.length === 0 && (
+        <Panel>
+          <EmptyState
+            title="Todavía no hay edificios"
+            description="Creá un edificio con sus unidades para empezar a invitar residentes."
+          />
+        </Panel>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         {(data?.buildings ?? []).map((b) => {
@@ -119,6 +139,7 @@ function Buildings() {
                   </span>
                 ))}
               </div>
+              <BuildingInvitations buildingId={b.id} buildingName={b.name} units={units} />
             </Panel>
           );
         })}

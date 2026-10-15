@@ -1,3 +1,6 @@
+import { ClaimSections } from "@/components/nexa/ClaimSections";
+import { Phone, CalendarDays } from "lucide-react";
+import { ListSkeleton, LoadError } from "@/components/nexa/PageUI";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,7 +67,7 @@ function ClaimDetail() {
   const { claimId } = Route.useParams();
   const { isDemo } = useAuth();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["claim", claimId, isDemo],
     queryFn: async () => {
       if (isDemo) {
@@ -90,6 +93,8 @@ function ClaimDetail() {
         supabase.from("claim_photos").select("url").eq("claim_id", claimId),
       ]);
       if (claimRes.error) throw claimRes.error;
+      if (eventsRes.error) throw eventsRes.error;
+      if (photosRes.error) throw photosRes.error;
       return {
         claim: claimRes.data as unknown as Detail | null,
         events: (eventsRes.data ?? []) as unknown as ClaimEvent[],
@@ -98,7 +103,13 @@ function ClaimDetail() {
     },
   });
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Cargando…</p>;
+  if (isLoading) return <ListSkeleton />;
+  if (isError)
+    return (
+      <Panel>
+        <LoadError retry={refetch} />
+      </Panel>
+    );
   if (!data?.claim) {
     return (
       <Panel>
@@ -113,83 +124,102 @@ function ClaimDetail() {
   const c = data.claim;
 
   return (
-    <div className="space-y-6">
-      <Link to="/inicio" className="text-sm text-muted-foreground transition hover:text-foreground">
-        ← Volver
+    <div className="space-y-5">
+      <Link
+        to="/inicio"
+        className="hidden text-sm text-muted-foreground hover:text-foreground lg:inline-flex"
+      >
+        ← Volver a mis reclamos
       </Link>
-
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
-          <Panel>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs text-bio-soft">Reclamo #{c.number}</p>
-                <h1 className="mt-1 font-display text-2xl font-semibold">{c.title}</h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {CATEGORY_LABEL[c.category]} ·{" "}
-                  {c.units?.label ? `Unidad ${c.units.label}` : "Espacio común"} ·{" "}
-                  {c.buildings?.name}
-                </p>
-              </div>
-              <StatusChip status={c.status} />
-            </div>
-
-            <p className="mt-5 whitespace-pre-line text-sm">{c.description}</p>
-
-            <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
-              <Info label="Prioridad" value={PRIORITY_LABEL[c.priority]} />
-              <Info label="Ubicación" value={c.location ?? "—"} />
-              <Info label="Creado" value={formatDate(c.created_at)} />
-              <Info label="Resuelto" value={formatDate(c.resolved_at)} />
-            </dl>
-
-            {data.photos.length > 0 && (
-              <div className="mt-5 space-y-2">
-                <p className="text-xs text-muted-foreground">Fotos adjuntas</p>
-                <PhotoGrid paths={data.photos} />
-              </div>
-            )}
-          </Panel>
-
-          {(c.contractors || c.budget_amount || c.scheduled_date || c.work_done) && (
-            <Panel>
-              <h2 className="mb-4 font-display text-lg font-semibold">Trabajo</h2>
-              <dl className="grid grid-cols-2 gap-4 text-sm">
-                <Info label="Contratista" value={c.contractors?.name ?? "Sin asignar"} />
-                <Info label="Contacto" value={c.contractors?.phone ?? "—"} />
-                <Info label="Presupuesto" value={formatMoney(c.budget_amount)} />
-                <Info label="Fecha programada" value={formatDate(c.scheduled_date)} />
-              </dl>
-              {c.budget_notes && (
-                <p className="mt-4 text-sm text-muted-foreground">{c.budget_notes}</p>
-              )}
-              {c.work_done && <p className="mt-4 text-sm">{c.work_done}</p>}
-            </Panel>
-          )}
+      <div className="space-y-3">
+        <p className="text-xs font-medium text-bio">
+          Reclamo #{c.number} · {CATEGORY_LABEL[c.category]}
+        </p>
+        <h1 className="break-words font-display text-2xl font-semibold leading-tight sm:text-3xl">
+          {c.title}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {c.buildings?.name} · {c.units?.label ? `Unidad ${c.units.label}` : "Espacio común"}
+        </p>
+        <StatusChip status={c.status} />
+      </div>
+      {c.scheduled_date && !["resuelto", "cancelado"].includes(c.status) && (
+        <div className="flex items-center gap-3 rounded-2xl border border-bio/20 bg-bio/5 p-4">
+          <CalendarDays className="size-5 shrink-0 text-bio" />
+          <div>
+            <p className="text-xs text-muted-foreground">Visita programada</p>
+            <p className="mt-1 text-sm font-medium">{formatDate(c.scheduled_date)}</p>
+          </div>
         </div>
-
-        <div className="space-y-6 lg:col-span-5">
+      )}
+      <ClaimSections
+        details={
+          <>
+            <Panel>
+              <h2 className="mb-4 font-display text-lg font-semibold">El problema</h2>
+              <p className="whitespace-pre-line break-words text-sm leading-relaxed">
+                {c.description}
+              </p>
+              <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
+                <Info label="Prioridad" value={PRIORITY_LABEL[c.priority]} />
+                <Info label="Ubicación" value={c.location ?? "—"} />
+                <Info label="Creado" value={formatDate(c.created_at)} />
+                <Info label="Resuelto" value={formatDate(c.resolved_at)} />
+              </dl>
+              {data.photos.length > 0 && (
+                <div className="mt-5 space-y-2">
+                  <p className="text-xs text-muted-foreground">Fotos adjuntas</p>
+                  <PhotoGrid paths={data.photos} />
+                </div>
+              )}
+            </Panel>
+            {(c.contractors || c.budget_amount != null || c.scheduled_date || c.work_done) && (
+              <Panel>
+                <h2 className="mb-4 font-display text-lg font-semibold">Trabajo y presupuesto</h2>
+                <dl className="grid grid-cols-2 gap-4 text-sm">
+                  <Info label="Contratista" value={c.contractors?.name ?? "Sin asignar"} />
+                  <Info label="Presupuesto" value={formatMoney(c.budget_amount)} />
+                  <Info label="Fecha programada" value={formatDate(c.scheduled_date)} />
+                </dl>
+                {c.contractors?.phone && (
+                  <a
+                    href={`tel:${c.contractors.phone.replace(/[^+\d]/g, "")}`}
+                    className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-bio/20 bg-bio/10 text-sm font-medium text-bio"
+                  >
+                    <Phone className="size-4" />
+                    Llamar al contratista
+                  </a>
+                )}
+                {c.budget_notes && (
+                  <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    {c.budget_notes}
+                  </p>
+                )}
+                {c.work_done && <p className="mt-4 text-sm leading-relaxed">{c.work_done}</p>}
+              </Panel>
+            )}
+          </>
+        }
+        tracking={
           <Panel>
-            <p className="mb-4 text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
-              Seguimiento
-            </p>
+            <h2 className="mb-5 font-display text-lg font-semibold">Avance del reclamo</h2>
             <TrackingSteps status={c.status} />
           </Panel>
+        }
+        history={
           <Panel>
-            <p className="mb-4 text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
-              Historial
-            </p>
+            <h2 className="mb-5 font-display text-lg font-semibold">Últimos movimientos</h2>
             <EventHistory events={data.events} />
           </Panel>
-        </div>
-      </div>
+        }
+      />
     </div>
   );
 }
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div>
+    <div className="min-w-0 break-words">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="mt-0.5">{value}</dd>
     </div>

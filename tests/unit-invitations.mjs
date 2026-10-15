@@ -1,0 +1,54 @@
+// Run: node tests/unit-invitations.mjs /absolute/path/to/@electric-sql/pglite/dist/index.js
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+const { PGlite } = await import(process.argv[2] || '@electric-sql/pglite');
+const db = new PGlite();
+await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+CREATE SCHEMA auth; CREATE SCHEMA storage;
+CREATE TABLE auth.users(id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+GRANT USAGE ON SCHEMA auth,public,storage TO authenticated,anon,service_role;
+CREATE TABLE storage.objects(id uuid primary key, bucket_id text, owner uuid);
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;`);
+for (const file of (await readdir(new URL('../supabase/migrations/', import.meta.url))).filter(f=>f.endsWith('.sql')).sort()) await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
+const admin='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa', one='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb', two='cccccccc-cccc-4ccc-cccc-cccccccccccc';
+await db.query(`INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES ($1,'admin@test.demo','{"full_name":"Admin"}'),($2,'one@test.demo','{"full_name":"Resident One"}'),($3,'two@test.demo','{"full_name":"Resident Two"}');`,[admin,one,two]);
+await db.query(`INSERT INTO public.user_roles(user_id,role) VALUES($1,'admin')`,[admin]);
+async function actor(id,role='authenticated'){await db.exec('RESET ROLE');await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[id??'']);await db.exec('SET ROLE '+role);}
+async function rpc(sql,args=[]){return (await db.query(sql,args)).rows[0]?.result;}
+async function fails(sql,args,match){await assert.rejects(()=>db.query(sql,args),match);}
+await actor(admin);
+const created=await rpc(`SELECT public.create_building_with_units('Edificio Prueba','Calle 123',ARRAY['1A',' 1a ','2B']) result`);
+assert.equal((await db.query('SELECT * FROM public.units WHERE building_id=$1',[created.building_id])).rows.length,2);
+const unit=(await db.query('SELECT id FROM public.units WHERE building_id=$1 ORDER BY label',[created.building_id])).rows[0].id;
+const before=(await db.query('SELECT count(*)::int n FROM public.buildings')).rows[0].n;
+await fails(`SELECT public.create_building_with_units('Sin unidades','Calle',ARRAY[]::text[])`,[],/entre 1 y 500/);
+assert.equal((await db.query('SELECT count(*)::int n FROM public.buildings')).rows[0].n,before);
+const invitation=await rpc('SELECT public.create_unit_invitation($1,\'inquilino\') result',[unit]);
+assert.match(invitation.code,/^[A-F0-9]{12}$/);
+await actor(null,'anon');await fails('SELECT public.inspect_unit_invitation($1)',[invitation.code],/permission denied/);
+await actor(one);
+assert.equal((await db.query('SELECT * FROM public.buildings')).rows.length,0,'No public directory');
+await fails('INSERT INTO public.unit_members(unit_id,user_id) VALUES($1,$2)',[unit,one],/row-level security/);
+await fails('SELECT public.create_building_with_units(\'X\',\'Y\',ARRAY[\'1\'])',[],/Solo la administración/);
+await fails('SELECT public.create_unit_invitation($1,\'propietario\')',[unit],/Solo la administración/);
+await fails('SELECT public.admin_unit_invitations()',[],/Acceso no autorizado/);
+await fails('SELECT public.inspect_unit_invitation(\'INVALID\')',[],/no es válida/);
+const preview=await rpc('SELECT public.inspect_unit_invitation($1) result',[invitation.code.toLowerCase().match(/.{4}/g).join('-')]);
+assert.equal(preview.unit_id,unit);assert.equal(preview.tenancy,'inquilino');
+assert.equal((await db.query('SELECT * FROM public.unit_members')).rows.length,0,'Preview does not enroll');
+const joined=await rpc('SELECT public.accept_unit_invitation($1) result',[invitation.code]);assert.equal(joined.unit_id,unit);assert.equal(joined.tenancy,'inquilino');
+await rpc('SELECT public.accept_unit_invitation($1) result',[invitation.code]);
+assert.equal((await db.query('SELECT * FROM public.unit_members')).rows.length,1,'Acceptance is idempotent');
+assert.equal((await db.query('SELECT * FROM public.notifications')).rows.length,1,'No duplicate welcome');
+assert.equal((await db.query('SELECT * FROM public.buildings')).rows.length,1,'Member can see joined building');
+await actor(two);await fails('SELECT public.accept_unit_invitation($1)',[invitation.code],/ya fue utilizada/);
+await fails('SELECT public.inspect_unit_invitation($1)',[invitation.code],/ya fue utilizada/);
+assert.equal((await db.query('SELECT * FROM public.unit_members')).rows.length,0);
+await actor(admin);const revoked=await rpc('SELECT public.create_unit_invitation($1,\'propietario\') result',[unit]);await db.query('SELECT public.revoke_unit_invitation($1)',[revoked.id]);
+const expired=await rpc('SELECT public.create_unit_invitation($1,\'propietario\') result',[unit]);
+await db.exec('RESET ROLE');await db.query("UPDATE public.unit_invitations SET expires_at=now()-interval '1 day' WHERE id=$1",[expired.id]);
+await actor(two);await fails('SELECT public.accept_unit_invitation($1)',[revoked.code],/no es válida/);await fails('SELECT public.accept_unit_invitation($1)',[expired.code],/venció/);
+await actor(admin);await db.query('DELETE FROM public.unit_members WHERE user_id=$1',[one]);
+await actor(one);await fails('SELECT public.accept_unit_invitation($1)',[invitation.code],/ya fue utilizada/);
+await db.close();console.log('PASS: migrations, atomic creation, permissions, private directory, preview, single use, idempotency, expiration, revocation and removed membership.');

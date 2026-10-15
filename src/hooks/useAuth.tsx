@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { getDemoAccess } from "@/lib/access";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { DEMO_RESIDENT, DEMO_SESSION_KEY } from "@/lib/demo";
@@ -32,13 +34,14 @@ type AuthState = {
 const globalStore = globalThis as unknown as {
   __nexaAuthContext?: ReturnType<typeof createContext<AuthState | null>>;
 };
-const AuthContext =
-  globalStore.__nexaAuthContext ?? createContext<AuthState | null>(null);
+const AuthContext = globalStore.__nexaAuthContext ?? createContext<AuthState | null>(null);
 globalStore.__nexaAuthContext = AuthContext;
 
 const ACTIVE_UNIT_KEY = "nexa.activeUnit";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const qc = useQueryClient();
+  const previousUserId = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<Session | null>(null);
   const [fullName, setFullName] = useState("");
@@ -104,8 +107,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsAdmin(demoRole === "admin");
       setFullName(demoRole === "admin" ? "Administración Demo" : DEMO_RESIDENT.full_name);
       if (demoRole === "residente") {
-        setMemberships([DEMO_RESIDENT.membership]);
-        setActiveUnitIdState(DEMO_RESIDENT.membership.unit_id);
+        setMemberships(getDemoAccess().memberships);
+        setActiveUnitIdState(
+          localStorage.getItem(ACTIVE_UNIT_KEY) ?? DEMO_RESIDENT.membership.unit_id,
+        );
       }
       setLoading(false);
       return () => {
@@ -115,8 +120,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (!mounted) return;
+      if (previousUserId.current !== (newSession?.user.id ?? null)) {
+        qc.clear();
+        setLoading(true);
+      }
+      previousUserId.current = newSession?.user.id ?? null;
       setSession(newSession);
-      void loadProfile(newSession);
+      void loadProfile(newSession).finally(() => {
+        if (mounted) setLoading(false);
+      });
     });
 
     void (async () => {
@@ -131,7 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       sub.subscription.unsubscribe();
     };
-  }, []);
+  }, [qc]);
 
   const setActiveUnitId = (id: string) => {
     setActiveUnitIdState(id);
@@ -150,10 +162,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setActiveUnitId,
     activeMembership: memberships.find((m) => m.unit_id === activeUnitId) ?? null,
     refresh: async () => {
+      if (isDemo) {
+        const list = getDemoAccess().memberships;
+        setMemberships(list);
+        const stored = localStorage.getItem(ACTIVE_UNIT_KEY);
+        setActiveUnitIdState(
+          list.find((m) => m.unit_id === stored)?.unit_id ?? list[0]?.unit_id ?? null,
+        );
+        return;
+      }
       const { data } = await supabase.auth.getSession();
       await loadProfile(data.session);
     },
     signOut: async () => {
+      qc.clear();
       if (isDemo) {
         localStorage.removeItem(DEMO_SESSION_KEY);
         setIsDemo(false);
@@ -166,13 +188,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.auth.signOut();
     },
     enterDemo: (role: "admin" | "residente" = "admin") => {
+      qc.clear();
       localStorage.setItem(DEMO_SESSION_KEY, role);
       setIsDemo(true);
       setIsAdmin(role === "admin");
       setFullName(role === "admin" ? "Administración Demo" : DEMO_RESIDENT.full_name);
       if (role === "residente") {
-        setMemberships([DEMO_RESIDENT.membership]);
-        setActiveUnitIdState(DEMO_RESIDENT.membership.unit_id);
+        setMemberships(getDemoAccess().memberships);
+        setActiveUnitIdState(
+          localStorage.getItem(ACTIVE_UNIT_KEY) ?? DEMO_RESIDENT.membership.unit_id,
+        );
       } else {
         setMemberships([]);
         setActiveUnitIdState(null);

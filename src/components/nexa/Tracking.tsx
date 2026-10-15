@@ -49,10 +49,14 @@ export function TrackingSteps({ status }: { status: ClaimStatus }) {
             <p
               className={cn(
                 "text-sm",
-                done ? "font-medium" : active ? cn("font-medium", tone.text) : "text-muted-foreground",
+                done
+                  ? "font-medium"
+                  : active
+                    ? cn("font-medium", tone.text)
+                    : "text-muted-foreground",
               )}
             >
-              {step.label}
+              {active && status === "demorado" ? "Trabajo demorado" : step.label}
             </p>
           </div>
         );
@@ -72,8 +76,7 @@ export function EventHistory({ events }: { events: ClaimEvent[] }) {
     return <p className="text-sm text-muted-foreground">Todavía no hay movimientos.</p>;
   }
   return (
-    <ol className="relative space-y-5 pl-6">
-      <div className="absolute bottom-2 left-[7px] top-2 w-px bg-border" />
+    <ol className="relative space-y-5 pl-6 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-border">
       {events.map((ev) => (
         <li key={ev.id} className="relative">
           <span className="absolute -left-6 top-1 size-3.5 rounded-full bg-bio/70 ring-4 ring-background" />

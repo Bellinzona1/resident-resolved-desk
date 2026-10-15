@@ -1,3 +1,16 @@
+import { Mail, Phone, Plus, Search, Trash2, X } from "lucide-react";
+import { useRef } from "react";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
+import { EmptyState, ListSkeleton, LoadError, PageHeader } from "@/components/nexa/PageUI";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +51,10 @@ const inputClass =
 function Contractors() {
   const { isDemo } = useAuth();
   const qc = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [search, setSearch] = useState("");
+  const [toRemove, setToRemove] = useState<{ id: string; name: string } | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({
     name: "",
     trade: "plomeria" as ClaimCategory,
@@ -47,7 +64,12 @@ function Contractors() {
     notes: "",
   });
 
-  const { data: contractors, isLoading } = useQuery({
+  const {
+    data: contractors,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["contractors-admin", isDemo],
     queryFn: async () => {
       if (isDemo) return DEMO_CONTRACTORS;
@@ -75,6 +97,7 @@ function Contractors() {
     },
     onSuccess: () => {
       toast.success(isDemo ? "Alta simulada en el demo" : "Contratista agregado");
+      setShowForm(false);
       setForm({ name: "", trade: "plomeria", phone: "", email: "", cuit: "", notes: "" });
       void qc.invalidateQueries({ queryKey: ["contractors-admin"] });
       void qc.invalidateQueries({ queryKey: ["contractors"] });
@@ -95,18 +118,47 @@ function Contractors() {
     onError: (err) => toast.error(err instanceof Error ? err.message : "No pudimos eliminarlo"),
   });
 
+  const filtered = (contractors ?? []).filter((c) =>
+    `${c.name} ${CATEGORY_LABEL[c.trade as ClaimCategory]}`
+      .toLocaleLowerCase("es-AR")
+      .includes(search.trim().toLocaleLowerCase("es-AR")),
+  );
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-semibold">Contratistas</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Proveedores disponibles para asignar a los reclamos.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Red de profesionales"
+        title="Contratistas"
+        description="Encontrá al profesional que necesitás."
+        action={
+          <button
+            onClick={() => {
+              setShowForm(true);
+              requestAnimationFrame(() => {
+                nameInput.current?.scrollIntoView({ block: "center" });
+                nameInput.current?.focus({ preventScroll: true });
+              });
+            }}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-bio px-4 text-sm font-semibold text-deep lg:hidden"
+          >
+            <Plus className="size-4" />
+            Nuevo contratista
+          </button>
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <Panel className="lg:col-span-5">
-          <h2 className="mb-4 font-display text-lg font-semibold">Nuevo contratista</h2>
+        <Panel className={`${showForm ? "block" : "hidden"} h-fit lg:col-span-5 lg:block`}>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold">Nuevo contratista</h2>
+            <button
+              onClick={() => setShowForm(false)}
+              aria-label="Cerrar formulario"
+              className="grid size-11 place-items-center rounded-xl border border-border lg:hidden"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -117,6 +169,8 @@ function Contractors() {
             <Field label="Nombre / razón social">
               <input
                 required
+                ref={nameInput}
+                autoComplete="organization"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className={inputClass}
@@ -138,6 +192,8 @@ function Contractors() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Teléfono">
                 <input
+                  type="tel"
+                  autoComplete="tel"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   className={inputClass}
@@ -176,41 +232,112 @@ function Contractors() {
           </form>
         </Panel>
 
-        <Panel className="lg:col-span-7">
-          <h2 className="mb-4 font-display text-lg font-semibold">Listado</h2>
+        <Panel className="h-fit lg:col-span-7">
+          <h2 className="mb-4 font-display text-lg font-semibold">Tu directorio</h2>
+          <div className="relative mb-5">
+            <Search className="absolute left-3 top-4 size-4 text-muted-foreground" />
+            <input
+              aria-label="Buscar contratistas"
+              placeholder="Nombre o especialidad"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={`${inputClass} pl-10`}
+            />
+          </div>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Cargando…</p>
+            <ListSkeleton />
+          ) : isError ? (
+            <LoadError retry={refetch} />
           ) : (contractors ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground">Todavía no cargaste contratistas.</p>
+            <EmptyState
+              title="Tu red de profesionales empieza acá"
+              description="Agregá el primer contratista con sus datos de contacto y especialidad."
+            />
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              title="Sin coincidencias"
+              description="Probá con otro nombre o especialidad."
+            />
           ) : (
             <ul className="space-y-3">
-              {(contractors ?? []).map((c) => (
+              {filtered.map((c) => (
                 <li
                   key={c.id}
-                  className="flex items-start justify-between gap-4 rounded-2xl border border-border bg-background/40 p-4"
+                  className="relative rounded-2xl border border-border bg-background/40 p-4"
                 >
-                  <div>
-                    <p className="font-medium">{c.name}</p>
+                  <div className="min-w-0 flex-1 break-words">
+                    <p className="pr-10 font-medium">{c.name}</p>
                     <p className="text-xs text-bio-soft">
                       {CATEGORY_LABEL[c.trade as ClaimCategory]}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {[c.phone, c.email, c.cuit].filter(Boolean).join(" · ") || "Sin contacto"}
+                      {c.cuit ? `CUIT ${c.cuit}` : ""}
                     </p>
                     {c.notes && <p className="mt-1 text-xs text-muted-foreground">{c.notes}</p>}
                   </div>
                   <button
-                    onClick={() => remove.mutate(c.id)}
-                    className="text-xs text-muted-foreground transition hover:text-alert"
+                    disabled={remove.isPending}
+                    aria-label={`Eliminar a ${c.name}`}
+                    onClick={() => setToRemove({ id: c.id, name: c.name })}
+                    className="absolute right-2 top-2 grid size-11 place-items-center rounded-xl text-muted-foreground transition hover:bg-alert/10 hover:text-alert"
                   >
-                    Eliminar
+                    <Trash2 className="size-4" />
                   </button>
+                  <div className="mt-4 flex gap-2">
+                    {c.phone && (
+                      <a
+                        href={`tel:${c.phone.replace(/[^+\d]/g, "")}`}
+                        className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-bio/20 bg-bio/10 text-sm font-medium text-bio"
+                      >
+                        <Phone className="size-4" />
+                        Llamar
+                      </a>
+                    )}
+                    {c.email && (
+                      <a
+                        href={`mailto:${c.email}`}
+                        className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-border text-sm"
+                      >
+                        <Mail className="size-4" />
+                        Email
+                      </a>
+                    )}
+                    {!c.phone && !c.email && (
+                      <p className="text-xs text-muted-foreground">Sin datos de contacto</p>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </Panel>
       </div>
+      <AlertDialog
+        open={!!toRemove}
+        onOpenChange={(open) => {
+          if (!open) setToRemove(null);
+        }}
+      >
+        <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar contratista?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se eliminará a {toRemove?.name} del directorio.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (toRemove) remove.mutate(toRemove.id);
+              }}
+              className="bg-alert text-deep hover:bg-alert/90"
+            >
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -32,28 +32,31 @@ export const TRACKING_STEPS: { status: ClaimStatus; label: string }[] = [
   { status: "recibido", label: "Reclamo recibido" },
   { status: "en_revision", label: "Administración revisando" },
   { status: "presupuestando", label: "Presupuesto solicitado" },
+  { status: "pendiente_aprobacion", label: "Pendiente de aprobación" },
   { status: "contratista_asignado", label: "Contratista asignado" },
+  { status: "trabajo_programado", label: "Trabajo programado" },
   { status: "en_proceso", label: "Trabajo en curso" },
   { status: "resuelto", label: "Finalizado" },
 ];
 
-export const TONE_CLASSES: Record<Tone, { dot: string; chip: string; text: string; glow: string }> = {
-  bio: { dot: "bg-bio", chip: "bg-bio/15 text-bio", text: "text-bio", glow: "glow-bio" },
-  warn: { dot: "bg-warn", chip: "bg-warn/15 text-warn", text: "text-warn", glow: "glow-warn" },
-  ok: { dot: "bg-ok", chip: "bg-ok/15 text-ok", text: "text-ok", glow: "glow-ok" },
-  alert: {
-    dot: "bg-alert",
-    chip: "bg-alert/15 text-alert",
-    text: "text-alert",
-    glow: "glow-alert",
-  },
-  neutral: {
-    dot: "bg-neutralstate",
-    chip: "bg-neutralstate/15 text-neutralstate",
-    text: "text-neutralstate",
-    glow: "",
-  },
-};
+export const TONE_CLASSES: Record<Tone, { dot: string; chip: string; text: string; glow: string }> =
+  {
+    bio: { dot: "bg-bio", chip: "bg-bio/15 text-bio", text: "text-bio", glow: "glow-bio" },
+    warn: { dot: "bg-warn", chip: "bg-warn/15 text-warn", text: "text-warn", glow: "glow-warn" },
+    ok: { dot: "bg-ok", chip: "bg-ok/15 text-ok", text: "text-ok", glow: "glow-ok" },
+    alert: {
+      dot: "bg-alert",
+      chip: "bg-alert/15 text-alert",
+      text: "text-alert",
+      glow: "glow-alert",
+    },
+    neutral: {
+      dot: "bg-neutralstate",
+      chip: "bg-neutralstate/15 text-neutralstate",
+      text: "text-neutralstate",
+      glow: "",
+    },
+  };
 
 export const CLAIM_CATEGORIES = [
   "plomeria",
@@ -96,7 +99,9 @@ export type Tenancy = (typeof TENANCIES)[number];
 
 export function formatDate(value?: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("es-AR", {
+  return new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value,
+  ).toLocaleDateString("es-AR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

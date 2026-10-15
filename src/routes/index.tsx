@@ -32,12 +32,12 @@ const steps = [
 ];
 
 function Landing() {
-  const { session, loading } = useAuth();
+  const { session, loading, isDemo, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!loading && session) void navigate({ to: "/inicio" });
-  }, [loading, session, navigate]);
+    if (!loading && (session || isDemo)) void navigate({ to: isAdmin ? "/admin" : "/inicio" });
+  }, [loading, session, isDemo, isAdmin, navigate]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -65,10 +65,12 @@ function Landing() {
           </Link>
         </header>
 
-        <div className="grid gap-8 lg:grid-cols-12">
+        <div className="grid items-center gap-10 pt-10 sm:pt-16 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
-            <p className="mb-2 text-sm font-medium text-bio-soft">Para residentes y administración</p>
-            <h1 className="text-4xl font-semibold leading-tight">
+            <p className="mb-2 text-sm font-medium text-bio-soft">
+              Para residentes y administración
+            </p>
+            <h1 className="max-w-xl text-4xl font-semibold leading-tight sm:text-5xl">
               Cómo está tu edificio, en tiempo real
             </h1>
             <p className="mt-3 max-w-md text-muted-foreground">
@@ -78,22 +80,22 @@ function Landing() {
 
             <Link
               to="/auth"
-              className="mt-7 flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-bio to-bio-soft px-6 py-4 text-primary-foreground shadow-glow transition hover:shadow-glow-strong"
+              className="mt-7 inline-flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-bio to-bio-soft px-6 py-4 text-primary-foreground shadow-glow transition hover:shadow-glow-strong"
             >
               <span className="text-xl leading-none">＋</span>
               <span className="font-display font-semibold">Entrar a Nexa</span>
             </Link>
 
             <div className="mt-10 grid grid-cols-3 gap-4">
-              <div className="rounded-2xl border border-border bg-card/60 p-5">
+              <div className="rounded-2xl border border-border bg-card/60 p-3 sm:p-5">
                 <p className="font-display text-3xl font-semibold text-bio">1</p>
                 <p className="mt-1 text-sm text-muted-foreground">Hacés el reclamo</p>
               </div>
-              <div className="rounded-2xl border border-border bg-card/60 p-5">
+              <div className="rounded-2xl border border-border bg-card/60 p-3 sm:p-5">
                 <p className="font-display text-3xl font-semibold text-warn">2</p>
                 <p className="mt-1 text-sm text-muted-foreground">Seguís cada paso</p>
               </div>
-              <div className="rounded-2xl border border-border bg-card/60 p-5">
+              <div className="rounded-2xl border border-border bg-card/60 p-3 sm:p-5">
                 <p className="font-display text-3xl font-semibold text-ok">3</p>
                 <p className="mt-1 text-sm text-muted-foreground">Queda el historial</p>
               </div>

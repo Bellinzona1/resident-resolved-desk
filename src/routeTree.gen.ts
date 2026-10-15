@@ -17,6 +17,7 @@ import { Route as EdificiosRouteImport } from './routes/edificios'
 import { Route as InicioRouteImport } from './routes/inicio'
 import { Route as NotificacionesRouteImport } from './routes/notificaciones'
 import { Route as NuevoRouteImport } from './routes/nuevo'
+import { Route as UnirseRouteImport } from './routes/unirse'
 import { Route as GestionClaimIdRouteImport } from './routes/gestion.$claimId'
 import { Route as ReclamoClaimIdRouteImport } from './routes/reclamo.$claimId'
 
@@ -60,6 +61,11 @@ const NuevoRoute = NuevoRouteImport.update({
   path: '/nuevo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UnirseRoute = UnirseRouteImport.update({
+  id: '/unirse',
+  path: '/unirse',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GestionClaimIdRoute = GestionClaimIdRouteImport.update({
   id: '/gestion/$claimId',
   path: '/gestion/$claimId',
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/inicio': typeof InicioRoute
   '/notificaciones': typeof NotificacionesRoute
   '/nuevo': typeof NuevoRoute
+  '/unirse': typeof UnirseRoute
   '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
 }
@@ -92,6 +99,7 @@ export interface FileRoutesByTo {
   '/inicio': typeof InicioRoute
   '/notificaciones': typeof NotificacionesRoute
   '/nuevo': typeof NuevoRoute
+  '/unirse': typeof UnirseRoute
   '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
 }
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   '/inicio': typeof InicioRoute
   '/notificaciones': typeof NotificacionesRoute
   '/nuevo': typeof NuevoRoute
+  '/unirse': typeof UnirseRoute
   '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
 }
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
     | '/inicio'
     | '/notificaciones'
     | '/nuevo'
+    | '/unirse'
     | '/gestion/$claimId'
     | '/reclamo/$claimId'
   fileRoutesByTo: FileRoutesByTo
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/inicio'
     | '/notificaciones'
     | '/nuevo'
+    | '/unirse'
     | '/gestion/$claimId'
     | '/reclamo/$claimId'
   id:
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '/inicio'
     | '/notificaciones'
     | '/nuevo'
+    | '/unirse'
     | '/gestion/$claimId'
     | '/reclamo/$claimId'
   fileRoutesById: FileRoutesById
@@ -156,6 +168,7 @@ export interface RootRouteChildren {
   InicioRoute: typeof InicioRoute
   NotificacionesRoute: typeof NotificacionesRoute
   NuevoRoute: typeof NuevoRoute
+  UnirseRoute: typeof UnirseRoute
   GestionClaimIdRoute: typeof GestionClaimIdRoute
   ReclamoClaimIdRoute: typeof ReclamoClaimIdRoute
 }
@@ -218,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NuevoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/unirse': {
+      id: '/unirse'
+      path: '/unirse'
+      fullPath: '/unirse'
+      preLoaderRoute: typeof UnirseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gestion/$claimId': {
       id: '/gestion/$claimId'
       path: '/gestion/$claimId'
@@ -244,6 +264,7 @@ const rootRouteChildren: RootRouteChildren = {
   InicioRoute: InicioRoute,
   NotificacionesRoute: NotificacionesRoute,
   NuevoRoute: NuevoRoute,
+  UnirseRoute: UnirseRoute,
   GestionClaimIdRoute: GestionClaimIdRoute,
   ReclamoClaimIdRoute: ReclamoClaimIdRoute,
 }

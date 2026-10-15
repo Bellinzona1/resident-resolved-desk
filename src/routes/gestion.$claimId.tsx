@@ -1,3 +1,4 @@
+import { ListSkeleton, LoadError } from "@/components/nexa/PageUI";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,7 +73,7 @@ function ManageClaim() {
   const { fullName, user, isDemo } = useAuth();
   const qc = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-claim", claimId, isDemo],
     queryFn: async () => {
       if (isDemo) {
@@ -98,6 +99,8 @@ function ManageClaim() {
         supabase.from("claim_photos").select("url").eq("claim_id", claimId),
       ]);
       if (claimRes.error) throw claimRes.error;
+      if (eventsRes.error) throw eventsRes.error;
+      if (photosRes.error) throw photosRes.error;
       return {
         claim: claimRes.data as unknown as Detail | null,
         events: (eventsRes.data ?? []) as unknown as ClaimEvent[],
@@ -182,7 +185,13 @@ function ManageClaim() {
       toast.error(err instanceof Error ? err.message : "No pudimos guardar los cambios"),
   });
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Cargando…</p>;
+  if (isLoading) return <ListSkeleton />;
+  if (isError)
+    return (
+      <Panel>
+        <LoadError retry={refetch} />
+      </Panel>
+    );
   if (!claim) {
     return (
       <Panel>
@@ -196,14 +205,17 @@ function ManageClaim() {
 
   return (
     <div className="space-y-6">
-      <Link to="/admin" className="text-sm text-muted-foreground transition hover:text-foreground">
+      <Link
+        to="/admin"
+        className="hidden text-sm text-muted-foreground transition hover:text-foreground lg:inline-flex"
+      >
         ← Volver al panel
       </Link>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
           <Panel>
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-xs text-bio-soft">Reclamo #{claim.number}</p>
                 <h1 className="mt-1 font-display text-2xl font-semibold">{claim.title}</h1>
@@ -252,7 +264,9 @@ function ManageClaim() {
                 <Field label="Prioridad">
                   <select
                     value={form.priority}
-                    onChange={(e) => setForm({ ...form, priority: e.target.value as ClaimPriority })}
+                    onChange={(e) =>
+                      setForm({ ...form, priority: e.target.value as ClaimPriority })
+                    }
                     className={inputClass}
                   >
                     {CLAIM_PRIORITIES.map((p) => (
@@ -284,33 +298,42 @@ function ManageClaim() {
                     className={inputClass}
                   />
                 </Field>
-                <Field label="Presupuesto (ARS)">
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={form.budget_amount}
-                    onChange={(e) => setForm({ ...form, budget_amount: e.target.value })}
-                    className={inputClass}
-                  />
-                </Field>
-                <Field label="Notas del presupuesto">
-                  <input
-                    value={form.budget_notes}
-                    onChange={(e) => setForm({ ...form, budget_notes: e.target.value })}
-                    className={inputClass}
-                  />
-                </Field>
               </div>
+              <details className="rounded-xl border border-border bg-background/30 p-4">
+                <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
+                  Presupuesto y trabajo realizado
+                </summary>
+                <div className="mt-4 space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="Presupuesto (ARS)">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={form.budget_amount}
+                        onChange={(e) => setForm({ ...form, budget_amount: e.target.value })}
+                        className={inputClass}
+                      />
+                    </Field>
+                    <Field label="Notas del presupuesto">
+                      <input
+                        value={form.budget_notes}
+                        onChange={(e) => setForm({ ...form, budget_notes: e.target.value })}
+                        className={inputClass}
+                      />
+                    </Field>
+                  </div>
 
-              <Field label="Trabajo realizado">
-                <textarea
-                  rows={3}
-                  value={form.work_done}
-                  onChange={(e) => setForm({ ...form, work_done: e.target.value })}
-                  className={inputClass}
-                />
-              </Field>
+                  <Field label="Trabajo realizado">
+                    <textarea
+                      rows={3}
+                      value={form.work_done}
+                      onChange={(e) => setForm({ ...form, work_done: e.target.value })}
+                      className={inputClass}
+                    />
+                  </Field>
+                </div>
+              </details>
 
               <Field label="Comentario para el residente (opcional)">
                 <textarea
@@ -322,12 +345,16 @@ function ManageClaim() {
                 />
               </Field>
 
-              <button
-                disabled={save.isPending}
-                className="w-full rounded-2xl bg-gradient-to-r from-bio to-bio-soft py-3 font-display font-semibold text-primary-foreground shadow-glow transition hover:shadow-glow-strong disabled:opacity-60"
-              >
-                {save.isPending ? "Guardando…" : "Guardar cambios"}
-              </button>
+              <div className="mobile-action-bar">
+                <div className="mx-auto max-w-2xl">
+                  <button
+                    disabled={save.isPending}
+                    className="min-h-12 w-full rounded-xl bg-bio py-3 font-semibold text-deep transition hover:bg-bio-soft disabled:opacity-60"
+                  >
+                    {save.isPending ? "Guardando…" : "Guardar cambios"}
+                  </button>
+                </div>
+              </div>
             </form>
           </Panel>
         </div>
