@@ -1,0 +1,12 @@
+[build]
+  command = "bun install --frozen-lockfile && npm run build:netlify"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  BUN_VERSION = "1.3.14"
+  NITRO_PRESET = "netlify"
+
+# Nitro generates the SSR function in .netlify/functions-internal.
+# Its handler also serves direct links such as /unirse?codigo=... .
+# Do not add a SPA redirect to /index.html.

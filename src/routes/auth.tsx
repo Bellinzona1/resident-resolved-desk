@@ -75,14 +75,19 @@ function AuthPage() {
   };
 
   const google = async () => {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}${authDestination(invitationCode)}`,
-    });
+    const redirectTo = `${window.location.origin}${authDestination(invitationCode)}`;
+    // Netlify has no Lovable /~oauth endpoint; use the connected Supabase provider.
+    const result =
+      import.meta.env["VITE_AUTH_PROVIDER"] === "supabase"
+        ? await supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: { redirectTo },
+          })
+        : await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectTo });
     if (result.error) {
       toast.error("No pudimos iniciar sesión con Google");
       return;
     }
-    if (result.redirected) return;
     // The auth effect chooses the destination after authentication.
   };
 

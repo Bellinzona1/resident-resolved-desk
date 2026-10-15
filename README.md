@@ -1,5 +1,9 @@
 # Resident Resolved Desk
 
+## Publicar en Netlify
+
+La configuración está en `netlify.toml`. Consultá [la guía de despliegue](docs/NETLIFY.md) para importar el repositorio, configurar Supabase y habilitar el nuevo dominio de autenticación.
+
 Requerimientos de Nexa — MVP
 
 1. Objetivo principal
