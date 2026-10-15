@@ -330,6 +330,53 @@ export type Database = {
         }
         Relationships: []
       }
+      unit_invitations: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          redeemed_at: string | null
+          redeemed_by: string | null
+          revoked_at: string | null
+          tenancy: Database["public"]["Enums"]["tenancy"]
+          unit_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          revoked_at?: string | null
+          tenancy: Database["public"]["Enums"]["tenancy"]
+          unit_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          revoked_at?: string | null
+          tenancy?: Database["public"]["Enums"]["tenancy"]
+          unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_invitations_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unit_members: {
         Row: {
           created_at: string
@@ -414,9 +461,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_unit_invitation: { Args: { _code: string }; Returns: Json }
+      admin_unit_invitations: { Args: never; Returns: Json }
       can_view_claim: {
         Args: { _claim_id: string; _user_id: string }
         Returns: boolean
+      }
+      create_building_with_units: {
+        Args: { _address: string; _name: string; _units: string[] }
+        Returns: Json
+      }
+      create_unit_invitation: {
+        Args: {
+          _tenancy: Database["public"]["Enums"]["tenancy"]
+          _unit_id: string
+        }
+        Returns: Json
       }
       has_role: {
         Args: {
@@ -425,6 +485,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      inspect_unit_invitation: { Args: { _code: string }; Returns: Json }
       is_building_member: {
         Args: { _building_id: string; _user_id: string }
         Returns: boolean
@@ -432,6 +493,10 @@ export type Database = {
       is_unit_member: {
         Args: { _unit_id: string; _user_id: string }
         Returns: boolean
+      }
+      revoke_unit_invitation: {
+        Args: { _invitation_id: string }
+        Returns: undefined
       }
     }
     Enums: {
