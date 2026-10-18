@@ -14,33 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      billing_settings: {
-        Row: {
-          amount_ars: number
-          enabled: boolean
-          id: boolean
-          reason: string
-          updated_at: string
-          updated_by: string | null
-        }
-        Insert: {
-          amount_ars?: number
-          enabled?: boolean
-          id?: boolean
-          reason?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          amount_ars?: number
-          enabled?: boolean
-          id?: boolean
-          reason?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
       buildings: {
         Row: {
           address: string
@@ -295,48 +268,6 @@ export type Database = {
         }
         Relationships: []
       }
-      mercadopago_connection: {
-        Row: {
-          access_token: string
-          connected_at: string
-          connected_by: string
-          email: string | null
-          expires_at: string
-          id: boolean
-          live_mode: boolean
-          mp_user_id: string
-          nickname: string | null
-          refresh_token: string | null
-          updated_at: string
-        }
-        Insert: {
-          access_token: string
-          connected_at?: string
-          connected_by: string
-          email?: string | null
-          expires_at: string
-          id?: boolean
-          live_mode?: boolean
-          mp_user_id: string
-          nickname?: string | null
-          refresh_token?: string | null
-          updated_at?: string
-        }
-        Update: {
-          access_token?: string
-          connected_at?: string
-          connected_by?: string
-          email?: string | null
-          expires_at?: string
-          id?: boolean
-          live_mode?: boolean
-          mp_user_id?: string
-          nickname?: string | null
-          refresh_token?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
       notifications: {
         Row: {
           body: string | null
@@ -396,42 +327,6 @@ export type Database = {
           full_name?: string | null
           id?: string
           phone?: string | null
-        }
-        Relationships: []
-      }
-      resident_subscriptions: {
-        Row: {
-          amount_ars: number
-          created_at: string
-          id: string
-          mp_preapproval_id: string
-          next_payment_date: string | null
-          payer_email: string
-          status: Database["public"]["Enums"]["subscription_status"]
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          amount_ars: number
-          created_at?: string
-          id?: string
-          mp_preapproval_id: string
-          next_payment_date?: string | null
-          payer_email: string
-          status?: Database["public"]["Enums"]["subscription_status"]
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          amount_ars?: number
-          created_at?: string
-          id?: string
-          mp_preapproval_id?: string
-          next_payment_date?: string | null
-          payer_email?: string
-          status?: Database["public"]["Enums"]["subscription_status"]
-          updated_at?: string
-          user_id?: string
         }
         Relationships: []
       }
@@ -567,8 +462,6 @@ export type Database = {
     }
     Functions: {
       accept_unit_invitation: { Args: { _code: string }; Returns: Json }
-      admin_mercadopago_status: { Args: never; Returns: Json }
-      admin_resident_subscriptions: { Args: never; Returns: Json }
       admin_unit_invitations: { Args: never; Returns: Json }
       can_view_claim: {
         Args: { _claim_id: string; _user_id: string }
@@ -585,7 +478,6 @@ export type Database = {
         }
         Returns: Json
       }
-      has_paid_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -604,10 +496,6 @@ export type Database = {
       }
       revoke_unit_invitation: {
         Args: { _invitation_id: string }
-        Returns: undefined
-      }
-      set_billing_settings: {
-        Args: { _amount_ars: number; _enabled: boolean; _reason: string }
         Returns: undefined
       }
     }
@@ -635,7 +523,6 @@ export type Database = {
         | "demorado"
         | "resuelto"
         | "cancelado"
-      subscription_status: "pending" | "authorized" | "paused" | "cancelled"
       tenancy: "propietario" | "inquilino"
     }
     CompositeTypes: {
@@ -789,7 +676,6 @@ export const Constants = {
         "resuelto",
         "cancelado",
       ],
-      subscription_status: ["pending", "authorized", "paused", "cancelled"],
       tenancy: ["propietario", "inquilino"],
     },
   },
