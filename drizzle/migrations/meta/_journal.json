@@ -8,6 +8,13 @@
       "when": 1792098724742,
       "tag": "0000_unit_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792350795451,
+      "tag": "0001_resident_subscriptions",
+      "breakpoints": true
     }
   ]
 }
