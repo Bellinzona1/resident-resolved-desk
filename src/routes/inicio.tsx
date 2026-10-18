@@ -5,6 +5,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { DEMO_MY_CLAIMS } from "@/lib/demo";
 import { Guard } from "@/components/nexa/Guard";
 import { NewClaimLink, Panel } from "@/components/nexa/AppShell";
+import { SubscribeLink, SubscriptionBanner } from "@/components/nexa/Subscription";
+import { useBilling } from "@/lib/billing";
 import { ArrowUpRight, CheckCircle2, ClipboardList, Clock3 } from "lucide-react";
 import {
   EmptyState,
@@ -57,6 +59,7 @@ type ClaimRow = {
 
 function Dashboard() {
   const { fullName, activeMembership, memberships, isDemo, user } = useAuth();
+  const { mustPay } = useBilling();
 
   const {
     data: claims,
@@ -99,7 +102,11 @@ function Dashboard() {
         }
         action={
           activeMembership ? (
-            <NewClaimLink />
+            mustPay ? (
+              <SubscribeLink />
+            ) : (
+              <NewClaimLink />
+            )
           ) : (
             <Link
               to="/unirse"
@@ -116,6 +123,7 @@ function Dashboard() {
           para habilitar tu acceso.
         </div>
       )}
+      {activeMembership && <SubscriptionBanner />}
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <StatCard
           value={isLoading || isError ? "—" : open.length}

@@ -8,6 +8,7 @@ import {
   Building2,
   ChevronRight,
   ClipboardList,
+  CreditCard,
   Home,
   LogOut,
   Plus,
@@ -19,6 +20,7 @@ import { useAuth } from "@/hooks/useAuth";
 const residentNav = [
   { to: "/inicio", label: "Mi inicio", icon: Home },
   { to: "/notificaciones", label: "Notificaciones", icon: Bell },
+  { to: "/suscripcion", label: "Suscripción", icon: CreditCard },
 ] as const;
 const adminNav = [
   { to: "/admin", label: "Reclamos", icon: ClipboardList },
@@ -31,7 +33,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigation = isAdmin
-    ? [...adminNav, { to: "/notificaciones", label: "Notificaciones", icon: Bell } as const]
+    ? [
+        ...adminNav,
+        { to: "/cobros", label: "Cobros", icon: CreditCard } as const,
+        { to: "/notificaciones", label: "Notificaciones", icon: Bell } as const,
+      ]
     : [...residentNav];
   const activePath = pathname.startsWith("/gestion/")
     ? "/admin"
@@ -243,6 +249,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </select>
                   </label>
                 )}
+                <SheetClose asChild>
+                  <Link
+                    to={isAdmin ? "/cobros" : "/suscripcion"}
+                    className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-4"
+                  >
+                    <CreditCard className="size-5" />
+                    {isAdmin ? "Cobros a residentes" : "Mi suscripción"}
+                  </Link>
+                </SheetClose>
                 {!isAdmin && (
                   <SheetClose asChild>
                     <Link

@@ -32,6 +32,8 @@ Antes del primer deploy, agregá estas variables en la configuración de variabl
 
 Habilitá los ámbitos **Builds** y **Functions** si tu plan permite seleccionarlos. El frontend incorpora las variables `VITE_*` al compilar; cambiarlas requiere un nuevo deploy. No hace falta configurar una conexión PostgreSQL, ejecutar migraciones durante el build ni trasladar los datos. No agregues claves `service_role`, claves `sb_secret_` ni `LOVABLE_DB_MIGRATION_URL` al frontend.
 
+Para cobrar la suscripción de residentes, agregá además `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `MP_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` y, opcionalmente, `APP_URL`, con el ámbito **Functions** únicamente y sin prefijo `VITE_`. Ver [la guía de suscripciones](SUSCRIPCIONES.md).
+
 No establezcas `NODE_ENV=production` durante la instalación: las herramientas de compilación están en `devDependencies`.
 
 ## 3. Autorizar el nuevo dominio para el login

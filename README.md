@@ -4,6 +4,10 @@
 
 La configuración está en `netlify.toml`. Consultá [la guía de despliegue](docs/NETLIFY.md) para importar el repositorio, configurar Supabase y habilitar el nuevo dominio de autenticación.
 
+## Suscripción de residentes
+
+Los residentes pagan un abono mensual en pesos con Mercado Pago. La administración vincula su cuenta de Mercado Pago desde **Cobros**. Consultá [la guía de suscripciones](docs/SUSCRIPCIONES.md) para la configuración inicial de la aplicación de Mercado Pago, las variables del servidor y la migración.
+
 Requerimientos de Nexa — MVP
 
 1. Objetivo principal

@@ -12,14 +12,17 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CobrosRouteImport } from './routes/cobros'
 import { Route as ContratistasRouteImport } from './routes/contratistas'
 import { Route as EdificiosRouteImport } from './routes/edificios'
 import { Route as InicioRouteImport } from './routes/inicio'
 import { Route as NotificacionesRouteImport } from './routes/notificaciones'
 import { Route as NuevoRouteImport } from './routes/nuevo'
+import { Route as SuscripcionRouteImport } from './routes/suscripcion'
 import { Route as UnirseRouteImport } from './routes/unirse'
 import { Route as GestionClaimIdRouteImport } from './routes/gestion.$claimId'
 import { Route as ReclamoClaimIdRouteImport } from './routes/reclamo.$claimId'
+import { Route as ApiMercadopagoWebhookRouteImport } from './routes/api/mercadopago/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,6 +37,11 @@ const AdminRoute = AdminRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CobrosRoute = CobrosRouteImport.update({
+  id: '/cobros',
+  path: '/cobros',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContratistasRoute = ContratistasRouteImport.update({
@@ -61,6 +69,11 @@ const NuevoRoute = NuevoRouteImport.update({
   path: '/nuevo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuscripcionRoute = SuscripcionRouteImport.update({
+  id: '/suscripcion',
+  path: '/suscripcion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UnirseRoute = UnirseRouteImport.update({
   id: '/unirse',
   path: '/unirse',
@@ -76,46 +89,60 @@ const ReclamoClaimIdRoute = ReclamoClaimIdRouteImport.update({
   path: '/reclamo/$claimId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMercadopagoWebhookRoute = ApiMercadopagoWebhookRouteImport.update({
+  id: '/api/mercadopago/webhook',
+  path: '/api/mercadopago/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/cobros': typeof CobrosRoute
   '/contratistas': typeof ContratistasRoute
   '/edificios': typeof EdificiosRoute
   '/inicio': typeof InicioRoute
   '/notificaciones': typeof NotificacionesRoute
   '/nuevo': typeof NuevoRoute
+  '/suscripcion': typeof SuscripcionRoute
   '/unirse': typeof UnirseRoute
   '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
+  '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/cobros': typeof CobrosRoute
   '/contratistas': typeof ContratistasRoute
   '/edificios': typeof EdificiosRoute
   '/inicio': typeof InicioRoute
   '/notificaciones': typeof NotificacionesRoute
   '/nuevo': typeof NuevoRoute
+  '/suscripcion': typeof SuscripcionRoute
   '/unirse': typeof UnirseRoute
   '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
+  '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/cobros': typeof CobrosRoute
   '/contratistas': typeof ContratistasRoute
   '/edificios': typeof EdificiosRoute
   '/inicio': typeof InicioRoute
   '/notificaciones': typeof NotificacionesRoute
   '/nuevo': typeof NuevoRoute
+  '/suscripcion': typeof SuscripcionRoute
   '/unirse': typeof UnirseRoute
   '/gestion/$claimId': typeof GestionClaimIdRoute
   '/reclamo/$claimId': typeof ReclamoClaimIdRoute
+  '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -123,54 +150,66 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/cobros'
     | '/contratistas'
     | '/edificios'
     | '/inicio'
     | '/notificaciones'
     | '/nuevo'
+    | '/suscripcion'
     | '/unirse'
     | '/gestion/$claimId'
     | '/reclamo/$claimId'
+    | '/api/mercadopago/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/auth'
+    | '/cobros'
     | '/contratistas'
     | '/edificios'
     | '/inicio'
     | '/notificaciones'
     | '/nuevo'
+    | '/suscripcion'
     | '/unirse'
     | '/gestion/$claimId'
     | '/reclamo/$claimId'
+    | '/api/mercadopago/webhook'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/auth'
+    | '/cobros'
     | '/contratistas'
     | '/edificios'
     | '/inicio'
     | '/notificaciones'
     | '/nuevo'
+    | '/suscripcion'
     | '/unirse'
     | '/gestion/$claimId'
     | '/reclamo/$claimId'
+    | '/api/mercadopago/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
+  CobrosRoute: typeof CobrosRoute
   ContratistasRoute: typeof ContratistasRoute
   EdificiosRoute: typeof EdificiosRoute
   InicioRoute: typeof InicioRoute
   NotificacionesRoute: typeof NotificacionesRoute
   NuevoRoute: typeof NuevoRoute
+  SuscripcionRoute: typeof SuscripcionRoute
   UnirseRoute: typeof UnirseRoute
   GestionClaimIdRoute: typeof GestionClaimIdRoute
   ReclamoClaimIdRoute: typeof ReclamoClaimIdRoute
+  ApiMercadopagoWebhookRoute: typeof ApiMercadopagoWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -194,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cobros': {
+      id: '/cobros'
+      path: '/cobros'
+      fullPath: '/cobros'
+      preLoaderRoute: typeof CobrosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contratistas': {
@@ -231,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NuevoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/suscripcion': {
+      id: '/suscripcion'
+      path: '/suscripcion'
+      fullPath: '/suscripcion'
+      preLoaderRoute: typeof SuscripcionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/unirse': {
       id: '/unirse'
       path: '/unirse'
@@ -252,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReclamoClaimIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mercadopago/webhook': {
+      id: '/api/mercadopago/webhook'
+      path: '/api/mercadopago/webhook'
+      fullPath: '/api/mercadopago/webhook'
+      preLoaderRoute: typeof ApiMercadopagoWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -259,14 +319,17 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
+  CobrosRoute: CobrosRoute,
   ContratistasRoute: ContratistasRoute,
   EdificiosRoute: EdificiosRoute,
   InicioRoute: InicioRoute,
   NotificacionesRoute: NotificacionesRoute,
   NuevoRoute: NuevoRoute,
+  SuscripcionRoute: SuscripcionRoute,
   UnirseRoute: UnirseRoute,
   GestionClaimIdRoute: GestionClaimIdRoute,
   ReclamoClaimIdRoute: ReclamoClaimIdRoute,
+  ApiMercadopagoWebhookRoute: ApiMercadopagoWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Guard } from "@/components/nexa/Guard";
 import { Panel } from "@/components/nexa/AppShell";
+import { SubscriptionRequired } from "@/components/nexa/Subscription";
+import { useBilling } from "@/lib/billing";
 import {
   CATEGORY_LABEL,
   CLAIM_CATEGORIES,
@@ -43,6 +45,7 @@ const inputClass =
 
 function NewClaim() {
   const { user, activeMembership, memberships, activeUnitId, setActiveUnitId, isDemo } = useAuth();
+  const { mustPay, settings } = useBilling();
   const navigate = useNavigate();
 
   const [category, setCategory] = useState<ClaimCategory>("plomeria");
@@ -117,6 +120,15 @@ function NewClaim() {
       setBusy(false);
     }
   };
+
+  if (mustPay && settings)
+    return (
+      <div className="mx-auto max-w-2xl">
+        <Panel>
+          <SubscriptionRequired amount={settings.amount_ars} />
+        </Panel>
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
