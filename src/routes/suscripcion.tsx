@@ -160,15 +160,23 @@ function MySubscription() {
           </dl>
           <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
             Mercado Pago debita el abono automáticamente cada mes. Si cancelás, no se hacen nuevos
-            cobros y dejás de poder crear reclamos.
+            cobros y dejás de tener acceso a Nexa.
           </p>
-          <button
-            onClick={() => setCancelOpen(true)}
-            disabled={cancel.isPending}
-            className="mt-4 min-h-12 w-full rounded-xl border border-border px-4 text-sm font-medium text-alert disabled:opacity-60 sm:w-auto"
-          >
-            {cancel.isPending ? "Cancelando…" : "Cancelar suscripción"}
-          </button>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <Link
+              to="/inicio"
+              className="flex min-h-12 items-center justify-center rounded-xl bg-bio px-4 text-sm font-semibold text-deep"
+            >
+              Ir a mis reclamos
+            </Link>
+            <button
+              onClick={() => setCancelOpen(true)}
+              disabled={cancel.isPending}
+              className="min-h-12 rounded-xl border border-border px-4 text-sm font-medium text-alert disabled:opacity-60"
+            >
+              {cancel.isPending ? "Cancelando…" : "Cancelar suscripción"}
+            </button>
+          </div>
         </Panel>
       ) : (
         <Panel>
@@ -200,7 +208,7 @@ function MySubscription() {
             <p className="mb-6 rounded-xl border border-border bg-background/40 p-4 text-sm text-muted-foreground">
               Tu suscripción anterior está{" "}
               {SUBSCRIPTION_META[subscription.status].label.toLowerCase()}. Suscribite de nuevo para
-              seguir creando reclamos.
+              volver a usar Nexa.
             </p>
           ) : null}
 
@@ -278,8 +286,8 @@ function MySubscription() {
           <AlertDialogHeader>
             <AlertDialogTitle>¿Cancelar la suscripción?</AlertDialogTitle>
             <AlertDialogDescription>
-              Mercado Pago no hará nuevos cobros y no vas a poder crear reclamos hasta que te
-              suscribas de nuevo.
+              Mercado Pago no hará nuevos cobros y no vas a poder usar Nexa hasta que te suscribas
+              de nuevo.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

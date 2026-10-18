@@ -119,4 +119,17 @@ await actor(two);assert.equal((await claim(two,building_id)).rows.length,1,'Subs
 await actor(null,'anon');await db.query('SELECT public.server_unlink_mp($1,$2)',[K,admin]);
 assert.equal(await rpc('SELECT public.server_mp_connection($1) result',[K]),null,'Unlink forgets the account');
 assert.equal((await service('SELECT enabled FROM public.billing_settings')).rows[0].enabled,false,'Unlink turns billing off');
-await db.close();console.log('PASS: billing disabled by default, linked account required and tokens server-only, server key guard, admin-only settings, server-only subscription writes, claim gating by authorized subscription, per-user access, privacy and admin overview.');
+
+// Residents pay to use the app: without an authorized subscription they read nothing.
+await actor(null,'anon');await link('555','APP_USR-5','TG-5');
+await actor(admin);await db.query(`SELECT public.set_billing_settings(true,15000,'Abono mensual')`);
+async function visible(uid){await actor(uid);const out={};for(const t of ['claims','claim_events','notifications'])out[t]=(await db.query(`SELECT count(*)::int n FROM public.${t}`)).rows[0].n;return out;}
+assert.deepEqual(await visible(one),{claims:0,claim_events:0,notifications:0},'Unpaid residents read nothing');
+const paid=await visible(two);
+assert.ok(paid.claims>0&&paid.claim_events>0&&paid.notifications>0,'Paying residents keep reading');
+const total=(await service('SELECT count(*)::int n FROM public.claims')).rows[0].n;
+assert.equal((await visible(admin)).claims,total,'Admins read every claim');
+await actor(one);assert.equal((await db.query('SELECT * FROM public.buildings')).rows.length,1,'Unpaid residents still see their building for the subscription page');
+await actor(admin);await db.query(`SELECT public.set_billing_settings(false,15000,'Abono mensual')`);
+assert.ok((await visible(one)).claims>0,'Billing off restores reading');
+await db.close();console.log('PASS: billing disabled by default, linked account required and tokens server-only, server key guard, paid access to read, admin-only settings, server-only subscription writes, claim gating by authorized subscription, per-user access, privacy and admin overview.');

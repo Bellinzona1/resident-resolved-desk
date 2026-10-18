@@ -330,8 +330,8 @@ function MercadoPagoCard({
               {openSubscriptions > 0
                 ? `Se van a cancelar en Mercado Pago las ${openSubscriptions} suscripciones vigentes y se va a desactivar el cobro.`
                 : "Se va a desactivar el cobro."}{" "}
-              Los residentes van a poder crear reclamos sin pagar hasta que vincules una cuenta y
-              actives el cobro de nuevo.
+              Los residentes van a poder usar Nexa sin pagar hasta que vincules una cuenta y actives
+              el cobro de nuevo.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -390,8 +390,7 @@ function SettingsForm(props: {
           <div>
             <h2 className="font-display text-lg font-semibold">Suscripción mensual</h2>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              Con el cobro activo, los residentes sin suscripción pueden ver sus reclamos pero no
-              crear nuevos.
+              Con el cobro activo, los residentes necesitan una suscripción activa para usar Nexa.
             </p>
           </div>
           <Switch

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { useBilling } from "@/lib/billing";
 
 const residentNav = [
   { to: "/inicio", label: "Mi inicio", icon: Home },
@@ -32,13 +33,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { fullName, isAdmin, isDemo, activeMembership, memberships, setActiveUnitId, signOut } =
     useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // A resident who has not paid can only reach the subscription page.
+  const locked = useBilling().mustPay;
   const navigation = isAdmin
     ? [
         ...adminNav,
         { to: "/cobros", label: "Cobros", icon: CreditCard } as const,
         { to: "/notificaciones", label: "Notificaciones", icon: Bell } as const,
       ]
-    : [...residentNav];
+    : locked
+      ? [{ to: "/suscripcion", label: "Suscripción", icon: CreditCard } as const]
+      : [...residentNav];
   const activePath = pathname.startsWith("/gestion/")
     ? "/admin"
     : pathname.startsWith("/reclamo/") || pathname === "/nuevo" || pathname === "/unirse"
@@ -207,15 +212,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                   Demo
                 </span>
               )}
-              <div className="hidden lg:block">
-                <Link
-                  to="/notificaciones"
-                  aria-label="Ver notificaciones"
-                  className="grid size-11 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-secondary"
-                >
-                  <Bell className="size-5" />
-                </Link>
-              </div>
+              {!locked && (
+                <div className="hidden lg:block">
+                  <Link
+                    to="/notificaciones"
+                    aria-label="Ver notificaciones"
+                    className="grid size-11 place-items-center rounded-xl border border-border text-muted-foreground hover:bg-secondary"
+                  >
+                    <Bell className="size-5" />
+                  </Link>
+                </div>
+              )}
               <MobileSheet
                 title="Mi cuenta"
                 description={fullName || "Tu espacio en Nexa"}
@@ -305,7 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </footer>
         </main>
       </div>
-      {!editing && (
+      {!editing && !locked && (
         <nav
           aria-label="Navegación móvil"
           className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-border bg-navy/95 px-3 pt-2 backdrop-blur-xl lg:hidden"

@@ -6,10 +6,10 @@ Los residentes pagan un abono mensual en pesos argentinos con Mercado Pago (Susc
 
 1. Un administrador entra a **Cobros** y toca **Vincular con Mercado Pago**. Inicia sesión en Mercado Pago, autoriza a Nexa y vuelve a Cobros con la cuenta vinculada.
 2. Activa la suscripción mensual, carga el monto en pesos y la descripción que ve el residente en Mercado Pago. El cobro no se puede activar sin una cuenta vinculada.
-3. Desde ese momento, un residente sin suscripción activa ve sus reclamos y notificaciones, pero no puede crear reclamos nuevos. Inicio y Nuevo reclamo lo envían a **Mi suscripción**.
+3. Desde ese momento, un residente sin suscripción activa no puede usar Nexa: cualquier pantalla lo lleva a **Mi suscripción**, y el menú solo muestra esa opción. Puede unirse a su unidad con una invitación (`/unirse`) y cerrar sesión.
 4. En **Mi suscripción**, el residente confirma el email de su cuenta de Mercado Pago y presiona **Pagar con Mercado Pago**. Nexa crea la suscripción en la cuenta vinculada y lo redirige al checkout de Mercado Pago.
 5. Al terminar, Mercado Pago lo devuelve a `/suscripcion`. Nexa consulta el estado en Mercado Pago durante unos segundos; además, el webhook actualiza el estado cuando Mercado Pago lo notifica.
-6. Con la suscripción en estado **Activa** (`authorized`), el residente vuelve a crear reclamos. Puede cancelarla desde la misma pantalla; Mercado Pago deja de cobrar.
+6. Con la suscripción en estado **Activa** (`authorized`), el residente usa Nexa normalmente. Puede cancelarla desde la misma pantalla; Mercado Pago deja de cobrar.
 
 En **Cobros**, la administración ve la cuenta vinculada y el estado de cada residente: activa, pago pendiente, pausada, cancelada o sin suscripción.
 
@@ -22,9 +22,9 @@ En **Cobros**, la administración ve la cuenta vinculada y el estado de cada res
 - Si la cuenta desvincula a Nexa desde Mercado Pago, el webhook lo detecta, lo confirma con Mercado Pago y desactiva el cobro.
 - La autorización dura 180 días. Nexa la renueva sola en los últimos 15 días. Si no puede renovarla, la administración tiene que vincular la cuenta de nuevo.
 - El cobro arranca **desactivado**. Aplicar la migración no cambia nada hasta que un administrador vincule una cuenta y lo active.
-- Solo el estado `authorized` habilita reclamos. Pendiente, pausada o cancelada no lo habilitan.
+- Solo el estado `authorized` habilita el uso. Pendiente, pausada o cancelada no lo habilitan.
 - Un cambio de monto aplica a las suscripciones nuevas. Las activas conservan el monto con el que se suscribió cada residente.
-- La regla se aplica en la base de datos (política RLS de `claims`), no solo en la pantalla.
+- La regla se aplica en la base de datos, no solo en la pantalla: sin suscripción activa, un residente no puede crear ni leer reclamos, su historial, sus fotos ni sus notificaciones. Edificios, unidades y membresías siguen visibles para la pantalla de suscripción.
 - Los tokens de Mercado Pago se guardan en una tabla que solo puede leer el servidor; ni siquiera los administradores los ven. Las suscripciones también las escribe solo el servidor, y su estado siempre se vuelve a leer desde la API de Mercado Pago.
 - Lovable Cloud no entrega la clave `service_role` de Supabase. El servidor se identifica ante la base con una clave propia, `NEXA_SERVER_KEY`. La base guarda solo su huella SHA-256 y únicamente las funciones `server_*`, que exigen esa clave, pueden escribir la cuenta vinculada y las suscripciones.
 
@@ -74,12 +74,16 @@ Los administradores no necesitan nada de esto: solo tocan **Vincular con Mercado
 - Crea `has_paid_access(uuid)` y reemplaza la política **crear reclamo propio** de `claims` para exigir una suscripción activa cuando el cobro está activado.
 - Crea `set_billing_settings` (solo administradores; exige cuenta vinculada para activar), `admin_mercadopago_status` (cuenta vinculada, sin tokens) y `admin_resident_subscriptions` (listado para administración).
 
-`supabase/migrations/20261018180000_billing_server_key.sql` (pendiente de aplicar):
+`supabase/migrations/20261018180000_billing_server_key.sql` (aplicada por Lovable):
 
 - Crea `nexa_server_key` con la huella de `NEXA_SERVER_KEY`, sin acceso desde el navegador.
 - Crea las funciones `server_*` con las que el servidor lee y escribe la cuenta vinculada y las suscripciones. Todas rechazan llamadas sin la clave.
 
-Después de aplicarla, configurá la aplicación de Mercado Pago y las variables, desplegá y hacé una prueba completa con cuentas de prueba antes de vincular la cuenta real.
+`supabase/migrations/20261018200000_paid_access_reads.sql` (pendiente de aplicar):
+
+- Exige suscripción activa, con el cobro activado, para leer reclamos, historial, fotos y notificaciones (`has_paid_access`). No cambia nada para administradores ni con el cobro desactivado.
+
+Después de aplicarlas, configurá la aplicación de Mercado Pago y las variables, desplegá y hacé una prueba completa con cuentas de prueba antes de vincular la cuenta real.
 
 ## Demo
 
