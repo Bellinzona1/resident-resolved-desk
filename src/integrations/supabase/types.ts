@@ -337,6 +337,21 @@ export type Database = {
         }
         Relationships: []
       }
+      nexa_server_key: {
+        Row: {
+          id: boolean
+          key_hash: string
+        }
+        Insert: {
+          id?: boolean
+          key_hash: string
+        }
+        Update: {
+          id?: boolean
+          key_hash?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
@@ -602,8 +617,58 @@ export type Database = {
         Args: { _unit_id: string; _user_id: string }
         Returns: boolean
       }
+      nexa_server_check: { Args: { _key: string }; Returns: undefined }
       revoke_unit_invitation: {
         Args: { _invitation_id: string }
+        Returns: undefined
+      }
+      server_disable_billing: {
+        Args: { _key: string; _user_id: string }
+        Returns: undefined
+      }
+      server_link_mp: {
+        Args: {
+          _access_token: string
+          _connected_by: string
+          _email: string
+          _expires_at: string
+          _key: string
+          _live_mode: boolean
+          _mp_user_id: string
+          _nickname: string
+          _refresh_token: string
+        }
+        Returns: undefined
+      }
+      server_mp_connection: { Args: { _key: string }; Returns: Json }
+      server_open_subscriptions: {
+        Args: { _key: string; _user_id: string }
+        Returns: Json
+      }
+      server_save_mp_tokens: {
+        Args: {
+          _access_token: string
+          _expires_at: string
+          _key: string
+          _live_mode: boolean
+          _refresh_token: string
+        }
+        Returns: undefined
+      }
+      server_save_subscription: {
+        Args: {
+          _amount_ars: number
+          _key: string
+          _next_payment_date: string
+          _payer_email: string
+          _preapproval_id: string
+          _status: Database["public"]["Enums"]["subscription_status"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      server_unlink_mp: {
+        Args: { _key: string; _user_id: string }
         Returns: undefined
       }
       set_billing_settings: {

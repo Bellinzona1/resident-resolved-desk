@@ -15,6 +15,13 @@
       "when": 1792350795451,
       "tag": "0001_resident_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792351798333,
+      "tag": "0002_billing_server_key",
+      "breakpoints": true
     }
   ]
 }
