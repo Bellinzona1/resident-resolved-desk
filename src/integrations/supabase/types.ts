@@ -337,6 +337,21 @@ export type Database = {
         }
         Relationships: []
       }
+      nexa_server_key: {
+        Row: {
+          id: boolean
+          key_hash: string
+        }
+        Insert: {
+          id?: boolean
+          key_hash: string
+        }
+        Update: {
+          id?: boolean
+          key_hash?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
@@ -602,6 +617,7 @@ export type Database = {
         Args: { _unit_id: string; _user_id: string }
         Returns: boolean
       }
+      nexa_server_check: { Args: { _key: string }; Returns: undefined }
       revoke_unit_invitation: {
         Args: { _invitation_id: string }
         Returns: undefined
