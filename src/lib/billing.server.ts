@@ -18,6 +18,7 @@ import {
   getAccount,
   getAuthorizedPayment,
   getPreapproval,
+  pkce,
   refreshTokens,
   subscriptionStatus,
   verifyWebhookSignature,
@@ -142,11 +143,14 @@ export async function mercadoPagoAuthUrl(opts: {
   state: string;
 }) {
   await requireAdmin(opts.supabase, opts.userId);
+  const { clientId, clientSecret } = oauthApp();
+  const { challenge } = await pkce(clientSecret, `${opts.userId}:${opts.state}`);
   return {
     url: authorizationUrl({
-      clientId: oauthApp().clientId,
+      clientId,
       redirectUri: redirectUri(opts.origin),
       state: opts.state,
+      codeChallenge: challenge,
     }),
   };
 }
@@ -156,12 +160,17 @@ export async function linkMercadoPago(opts: {
   userId: string;
   origin: string;
   code: string;
+  state: string;
 }) {
   await requireAdmin(opts.supabase, opts.userId);
+  const app = oauthApp();
+  // Same seed as in mercadoPagoAuthUrl, so it rebuilds the same verifier.
+  const { verifier } = await pkce(app.clientSecret, `${opts.userId}:${opts.state}`);
   const tokens = await exchangeCode({
-    ...oauthApp(),
+    ...app,
     code: opts.code,
     redirectUri: redirectUri(opts.origin),
+    codeVerifier: verifier,
   });
   const account = await getAccount(tokens.access_token);
   // Rejects a different account while one is linked.

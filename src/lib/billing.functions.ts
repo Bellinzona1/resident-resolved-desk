@@ -52,7 +52,12 @@ export const getMercadoPagoAuthUrl = createServerFn({ method: "POST" })
 
 export const linkMercadoPago = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ code: z.string().min(1).max(500) }))
+  .inputValidator(
+    z.object({
+      code: z.string().min(1).max(500),
+      state: z.string().regex(/^[A-Za-z0-9-]{16,100}$/),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const billing = await import("./billing.server");
     return billing.linkMercadoPago({
@@ -60,6 +65,7 @@ export const linkMercadoPago = createServerFn({ method: "POST" })
       userId: context.userId,
       origin: await requestOrigin(),
       code: data.code,
+      state: data.state,
     });
   });
 

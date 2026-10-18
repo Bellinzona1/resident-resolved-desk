@@ -234,7 +234,7 @@ export async function completeMercadoPagoLink(code: string, state: string | unde
   sessionStorage.removeItem(MP_STATE_KEY);
   if (!expected || expected !== state)
     throw new Error("No pudimos verificar la vinculación. Volvé a intentarlo desde Cobros.");
-  return linkMercadoPago({ data: { code } });
+  return linkMercadoPago({ data: { code, state: expected } });
 }
 
 export async function disconnectMercadoPago(demo: boolean) {

@@ -61,7 +61,12 @@ async function request<T>(path: string, init: RequestInit, token?: string): Prom
 }
 
 // https://www.mercadopago.com.ar/developers/es/docs/security/oauth/creation
-export function authorizationUrl(opts: { clientId: string; redirectUri: string; state: string }) {
+export function authorizationUrl(opts: {
+  clientId: string;
+  redirectUri: string;
+  state: string;
+  codeChallenge: string;
+}) {
   const url = new URL("https://auth.mercadopago.com/authorization");
   url.search = new URLSearchParams({
     client_id: opts.clientId,
@@ -69,8 +74,40 @@ export function authorizationUrl(opts: { clientId: string; redirectUri: string; 
     platform_id: "mp",
     state: opts.state,
     redirect_uri: opts.redirectUri,
+    code_challenge: opts.codeChallenge,
+    code_challenge_method: "S256",
   }).toString();
   return url.toString();
+}
+
+const base64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+async function hmacSha256(secret: string, message: string) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
+}
+
+// PKCE (S256). Mercado Pago may require it even when the application has it
+// turned off. The verifier is derived from a server secret and a per-attempt
+// seed, so the server can rebuild it on the way back without storing it and
+// it never reaches the browser.
+export async function pkce(secret: string, seed: string) {
+  const verifier = base64url(await hmacSha256(secret, `pkce:${seed}`));
+  const challenge = base64url(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
+  );
+  return { verifier, challenge };
 }
 
 export const exchangeCode = (opts: {
@@ -78,6 +115,7 @@ export const exchangeCode = (opts: {
   clientSecret: string;
   code: string;
   redirectUri: string;
+  codeVerifier: string;
 }) =>
   request<OAuthTokens>("/oauth/token", {
     method: "POST",
@@ -87,6 +125,7 @@ export const exchangeCode = (opts: {
       grant_type: "authorization_code",
       code: opts.code,
       redirect_uri: opts.redirectUri,
+      code_verifier: opts.codeVerifier,
     }),
   });
 
@@ -183,15 +222,7 @@ export async function verifyWebhookSignature(opts: {
     (opts.dataId ? `id:${opts.dataId.toLowerCase()};` : "") +
     (opts.requestId ? `request-id:${opts.requestId};` : "") +
     `ts:${ts};`;
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(opts.secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(manifest)));
+  const digest = await hmacSha256(opts.secret, manifest);
   const expected = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
   if (expected.length !== v1.length) return false;
   let diff = 0;

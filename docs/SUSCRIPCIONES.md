@@ -37,7 +37,7 @@ La "aplicación" es el registro de Nexa en Mercado Pago: de ahí salen las clave
 3. En **Producción → Credenciales de producción**, activá las credenciales: rubro, sitio web (el dominio publicado de Nexa) y aceptación de términos. Ahí están el **Client ID** y el **Client Secret**.
 4. En **Editar datos**, dentro de la configuración avanzada:
    - **URL de redireccionamiento**: `https://TU-DOMINIO/cobros`. Tiene que coincidir exactamente con el dominio desde el que el administrador abre Nexa; si usás más de un dominio, configurá `APP_URL`.
-   - Dejá **sin marcar** la opción de usar el flujo authorization code con PKCE: Nexa usa el Client Secret desde el servidor.
+   - La opción de PKCE puede quedar en **Sí** o en **No**: Nexa siempre usa PKCE (S256), porque Mercado Pago puede exigirlo aunque la aplicación lo tenga desactivado.
    - En los permisos de la aplicación dejá marcados lectura, **acceso offline** y escritura (vienen así por defecto). El acceso offline permite renovar la autorización sin que el administrador vuelva a vincular.
 5. En **Webhooks → Configurar notificaciones**, cargá `https://TU-DOMINIO/api/mercadopago/webhook` y seleccioná los eventos de **Planes y suscripciones** (`subscription_preapproval` y `subscription_authorized_payment`) y de **Vinculación de aplicaciones** (`mp-connect`). Guardá y copiá la **clave secreta**.
 6. Cargá en el servidor el Client ID, el Client Secret y la clave secreta del webhook (ver la tabla).
