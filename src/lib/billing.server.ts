@@ -1,9 +1,13 @@
 // Resident subscriptions, charged to the Mercado Pago account an administrator
 // linked through OAuth. Mercado Pago is the source of truth: rows in
 // resident_subscriptions are always rebuilt from its API, never from client
-// input or webhook payloads, and are written with the service role only.
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+// input or webhook payloads.
+//
+// Lovable Cloud does not expose the service_role key, so the server writes
+// through the server_* database functions, which require NEXA_SERVER_KEY
+// (migration 20261018180000_billing_server_key.sql).
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import {
   MercadoPagoError,
@@ -46,24 +50,59 @@ async function requireAdmin(supabase: UserClient, userId: string) {
     throw new Error("Solo la administración puede gestionar la cuenta de Mercado Pago.");
 }
 
-async function getConnection() {
-  const { data, error } = await supabaseAdmin
-    .from("mercadopago_connection")
-    .select("*")
-    .maybeSingle();
+let db: UserClient | undefined;
+function serverDb() {
+  if (db) return db;
+  const url = process.env["SUPABASE_URL"];
+  const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !publishableKey)
+    throw new Error("Falta configurar SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en el servidor.");
+  db = createClient<Database>(url, publishableKey, {
+    global: {
+      // New Supabase API keys are opaque strings, not bearer JWTs (as in the
+      // generated clients in src/integrations/supabase).
+      fetch: (input, init) => {
+        const headers = new Headers(
+          typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
+        );
+        if (init?.headers)
+          new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+        if (
+          publishableKey.startsWith("sb_") &&
+          headers.get("Authorization") === `Bearer ${publishableKey}`
+        )
+          headers.delete("Authorization");
+        headers.set("apikey", publishableKey);
+        return fetch(input, { ...init, headers });
+      },
+    },
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
+  return db;
+}
+
+type ServerFunction = Extract<keyof Database["public"]["Functions"], `server_${string}`>;
+async function serverRpc(fn: ServerFunction, args: Record<string, unknown>): Promise<unknown> {
+  const key = process.env["NEXA_SERVER_KEY"];
+  if (!key) throw new Error("Falta configurar NEXA_SERVER_KEY en el servidor.");
+  const { data, error } = await serverDb().rpc(fn, { ...args, _key: key } as never);
   if (error) throw error;
   return data;
 }
 
-function tokenFields(tokens: OAuthTokens, previousRefreshToken: string | null = null) {
-  return {
-    access_token: tokens.access_token,
-    refresh_token: tokens.refresh_token ?? previousRefreshToken,
-    expires_at: new Date(Date.now() + (tokens.expires_in ?? 180 * 86_400) * 1000).toISOString(),
-    live_mode: tokens.live_mode ?? true,
-    updated_at: new Date().toISOString(),
-  };
-}
+const connectionSchema = z
+  .object({
+    mp_user_id: z.string(),
+    access_token: z.string(),
+    refresh_token: z.string().nullable(),
+    expires_at: z.string(),
+  })
+  .nullable();
+const getConnection = async () =>
+  connectionSchema.parse(await serverRpc("server_mp_connection", {}));
+
+const expiresAt = (tokens: OAuthTokens) =>
+  new Date(Date.now() + (tokens.expires_in ?? 180 * 86_400) * 1000).toISOString();
 
 // Access token of the linked account. Tokens last 180 days; renew them in the
 // last 15 days. Each renewal returns a new refresh token, which replaces the old.
@@ -79,11 +118,12 @@ async function sellerToken() {
         ...oauthApp(),
         refreshToken: connection.refresh_token,
       });
-      const { error } = await supabaseAdmin
-        .from("mercadopago_connection")
-        .update(tokenFields(tokens, connection.refresh_token))
-        .eq("id", true);
-      if (error) throw error;
+      await serverRpc("server_save_mp_tokens", {
+        _access_token: tokens.access_token,
+        _refresh_token: tokens.refresh_token ?? null,
+        _expires_at: expiresAt(tokens),
+        _live_mode: tokens.live_mode ?? null,
+      });
       return tokens.access_token;
     } catch (error) {
       console.error("[Suscripciones] No se pudo renovar el token de Mercado Pago", error);
@@ -93,19 +133,6 @@ async function sellerToken() {
   throw new Error(
     "La autorización de Mercado Pago venció. La administración debe vincular la cuenta de nuevo.",
   );
-}
-
-async function disableBilling(userId: string | null) {
-  const { error } = await supabaseAdmin
-    .from("billing_settings")
-    .update({ enabled: false, updated_at: new Date().toISOString(), updated_by: userId })
-    .eq("id", true);
-  if (error) throw error;
-}
-
-async function deleteConnection() {
-  const { error } = await supabaseAdmin.from("mercadopago_connection").delete().eq("id", true);
-  if (error) throw error;
 }
 
 export async function mercadoPagoAuthUrl(opts: {
@@ -137,23 +164,17 @@ export async function linkMercadoPago(opts: {
     redirectUri: redirectUri(opts.origin),
   });
   const account = await getAccount(tokens.access_token);
-  const mpUserId = String(account.id ?? tokens.user_id);
-  const current = await getConnection();
-  // Existing subscriptions live in the linked account; switching accounts
-  // would leave them untracked.
-  if (current && current.mp_user_id !== mpUserId)
-    throw new Error(
-      "Ya hay otra cuenta de Mercado Pago vinculada. Desvinculala antes de vincular una nueva.",
-    );
-  const { error } = await supabaseAdmin.from("mercadopago_connection").upsert({
-    id: true,
-    mp_user_id: mpUserId,
-    nickname: account.nickname ?? null,
-    email: account.email ?? null,
-    connected_by: opts.userId,
-    ...tokenFields(tokens),
+  // Rejects a different account while one is linked.
+  await serverRpc("server_link_mp", {
+    _mp_user_id: String(account.id ?? tokens.user_id),
+    _nickname: account.nickname ?? null,
+    _email: account.email ?? null,
+    _access_token: tokens.access_token,
+    _refresh_token: tokens.refresh_token ?? null,
+    _expires_at: expiresAt(tokens),
+    _live_mode: tokens.live_mode ?? true,
+    _connected_by: opts.userId,
   });
-  if (error) throw error;
   return { nickname: account.nickname ?? null };
 }
 
@@ -163,13 +184,9 @@ export async function linkMercadoPago(opts: {
 export async function unlinkMercadoPago(opts: { supabase: UserClient; userId: string }) {
   await requireAdmin(opts.supabase, opts.userId);
   if (!(await getConnection())) return { cancelled: 0, notCancelled: 0 };
-  await disableBilling(opts.userId);
+  await serverRpc("server_disable_billing", { _user_id: opts.userId });
 
-  const { data: rows, error } = await supabaseAdmin
-    .from("resident_subscriptions")
-    .select("mp_preapproval_id")
-    .neq("status", "cancelled");
-  if (error) throw error;
+  const rows = await openSubscriptions(null);
   let token = await sellerToken().catch(() => null);
   let cancelled = 0;
   let notCancelled = 0;
@@ -190,63 +207,39 @@ export async function unlinkMercadoPago(opts: { supabase: UserClient; userId: st
       notCancelled++;
     }
   }
-  await deleteConnection();
+  await serverRpc("server_unlink_mp", { _user_id: opts.userId });
   return { cancelled, notCancelled };
 }
 
 async function savePreapproval(preapproval: Preapproval, known?: Known) {
-  const { data: existing, error } = await supabaseAdmin
-    .from("resident_subscriptions")
-    .select("user_id, payer_email, amount_ars")
-    .eq("mp_preapproval_id", preapproval.id)
-    .maybeSingle();
-  if (error) throw error;
-
-  let userId = existing?.user_id ?? known?.userId;
-  // A preapproval we created but failed to record: external_reference holds the
-  // user id. Accept it only for an existing Nexa profile.
-  if (!userId && preapproval.external_reference && UUID.test(preapproval.external_reference)) {
-    const { data: profile } = await supabaseAdmin
-      .from("profiles")
-      .select("id")
-      .eq("id", preapproval.external_reference)
-      .maybeSingle();
-    userId = profile?.id;
-  }
-  const amountArs =
-    preapproval.auto_recurring?.transaction_amount ?? existing?.amount_ars ?? known?.amountArs;
-  if (!userId || !amountArs || (preapproval.auto_recurring?.currency_id ?? "ARS") !== "ARS") {
+  const reference = preapproval.external_reference;
+  // The database keeps the user of an existing row and only accepts a new one
+  // for an existing Nexa account.
+  const saved =
+    (preapproval.auto_recurring?.currency_id ?? "ARS") === "ARS" &&
+    (await serverRpc("server_save_subscription", {
+      _preapproval_id: preapproval.id,
+      _status: subscriptionStatus(preapproval.status),
+      _amount_ars: preapproval.auto_recurring?.transaction_amount ?? known?.amountArs ?? null,
+      _payer_email: preapproval.payer_email || known?.payerEmail || null,
+      _next_payment_date: preapproval.next_payment_date ?? null,
+      // A preapproval we created but failed to record: external_reference
+      // holds the user id.
+      _user_id: known?.userId ?? (reference && UUID.test(reference) ? reference : null),
+    })) === true;
+  if (!saved)
     console.warn(`[Suscripciones] Preapproval ${preapproval.id} no pertenece a Nexa; se ignora.`);
-    return;
-  }
-
-  const { error: saveError } = await supabaseAdmin.from("resident_subscriptions").upsert(
-    {
-      user_id: userId,
-      mp_preapproval_id: preapproval.id,
-      status: subscriptionStatus(preapproval.status),
-      amount_ars: amountArs,
-      payer_email: preapproval.payer_email || existing?.payer_email || known?.payerEmail || "",
-      next_payment_date: preapproval.next_payment_date ?? null,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "mp_preapproval_id" },
-  );
-  if (saveError) throw saveError;
 }
 
 const syncPreapproval = async (token: string, id: string) =>
   savePreapproval(await getPreapproval(token, id));
 
-async function userSubscriptions(userId: string) {
-  const { data, error } = await supabaseAdmin
-    .from("resident_subscriptions")
-    .select("mp_preapproval_id, status")
-    .eq("user_id", userId)
-    .neq("status", "cancelled");
-  if (error) throw error;
-  return data;
-}
+const openSubscriptionsSchema = z.array(
+  z.object({ mp_preapproval_id: z.string(), status: z.string() }),
+);
+// Subscriptions not cancelled yet, for one user or (null) for everyone.
+const openSubscriptions = async (userId: string | null) =>
+  openSubscriptionsSchema.parse(await serverRpc("server_open_subscriptions", { _user_id: userId }));
 
 export async function startSubscription(opts: {
   supabase: UserClient;
@@ -270,7 +263,7 @@ export async function startSubscription(opts: {
 
   // Refresh what we have, so a stale "authorized" row cannot block a new
   // subscription and an abandoned checkout cannot be paid alongside a new one.
-  for (const row of await userSubscriptions(opts.userId)) {
+  for (const row of await openSubscriptions(opts.userId)) {
     if (row.status === "authorized") {
       await syncPreapproval(token, row.mp_preapproval_id);
     } else {
@@ -279,7 +272,7 @@ export async function startSubscription(opts: {
         .catch(() => syncPreapproval(token, row.mp_preapproval_id));
     }
   }
-  if ((await userSubscriptions(opts.userId)).some((r) => r.status === "authorized"))
+  if ((await openSubscriptions(opts.userId)).some((r) => r.status === "authorized"))
     throw new Error("Ya tenés una suscripción activa.");
 
   const amountArs = Number(settings.amount_ars);
@@ -301,7 +294,7 @@ export async function startSubscription(opts: {
 
 export async function syncUserSubscriptions(userId: string, preapprovalId?: string) {
   const token = await sellerToken();
-  const rows = await userSubscriptions(userId);
+  const rows = await openSubscriptions(userId);
   const ids = new Set(rows.map((r) => r.mp_preapproval_id));
   if (preapprovalId && !ids.has(preapprovalId)) {
     const preapproval = await getPreapproval(token, preapprovalId);
@@ -312,7 +305,7 @@ export async function syncUserSubscriptions(userId: string, preapprovalId?: stri
 
 export async function cancelUserSubscriptions(userId: string) {
   const token = await sellerToken();
-  for (const row of await userSubscriptions(userId))
+  for (const row of await openSubscriptions(userId))
     await savePreapproval(await cancelPreapproval(token, row.mp_preapproval_id));
 }
 
@@ -353,10 +346,7 @@ export async function handleMercadoPagoWebhook(request: Request) {
         () => false,
         (e) => e instanceof MercadoPagoError && (e.status === 401 || e.status === 403),
       );
-      if (revoked) {
-        await disableBilling(null);
-        await deleteConnection();
-      }
+      if (revoked) await serverRpc("server_unlink_mp", { _user_id: null });
     } else if (dataId && type === "subscription_preapproval") {
       await syncPreapproval(await sellerToken(), dataId);
     } else if (dataId && type === "subscription_authorized_payment") {

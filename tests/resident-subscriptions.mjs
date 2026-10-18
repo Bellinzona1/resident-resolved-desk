@@ -83,4 +83,40 @@ await actor(admin);await db.query(`SELECT public.set_billing_settings(false,1500
 await actor(two);
 assert.equal((await claim(two,building_id)).rows.length,1,'Disabling billing restores access');
 await actor(null,'anon');await fails('SELECT public.has_paid_access($1)',[one],/permission denied/);
-await db.close();console.log('PASS: billing disabled by default, linked account required and tokens server-only, admin-only settings, server-only subscription writes, claim gating by authorized subscription, per-user access, privacy and admin overview.');
+
+// Server key (NEXA_SERVER_KEY) instead of service_role. The test swaps in a known key.
+await db.exec('RESET ROLE');await db.query(`UPDATE public.nexa_server_key SET key_hash=sha256(convert_to('test-server-key','UTF8'))`);
+const K='test-server-key';
+await service('DELETE FROM public.mercadopago_connection');
+for (const who of [[null,'anon'],[one],[admin]]) {
+  await actor(...who);
+  await fails('SELECT * FROM public.nexa_server_key',[],/permission denied/);
+  await fails('SELECT public.nexa_server_check($1)',[K],/permission denied/);
+  await fails('SELECT public.server_mp_connection($1)',['wrong-key'],/Acceso no autorizado/);
+  await fails('SELECT public.server_mp_connection(NULL)',[],/Acceso no autorizado/);
+}
+await actor(null,'anon');
+const link=(mpUser,token,refresh)=>db.query(`SELECT public.server_link_mp($1,$2,'CONSORCIO','c@test.demo',$3,$4,now()+interval '180 days',true,$5)`,[K,mpUser,token,refresh,admin]);
+await link('555','APP_USR-1','TG-1');
+assert.equal((await rpc('SELECT public.server_mp_connection($1) result',[K])).access_token,'APP_USR-1');
+await link('555','APP_USR-2',null);
+const relinked=await rpc('SELECT public.server_mp_connection($1) result',[K]);
+assert.deepEqual([relinked.access_token,relinked.refresh_token],['APP_USR-2','TG-1'],'Relinking keeps the refresh token when none is returned');
+await fails(`SELECT public.server_link_mp($1,'999','X',NULL,'APP_USR-3',NULL,now(),true,$2)`,[K,admin],/otra cuenta de Mercado Pago/);
+await db.query(`SELECT public.server_save_mp_tokens($1,'APP_USR-4','TG-4',now()+interval '180 days',NULL)`,[K]);
+assert.equal((await rpc('SELECT public.server_mp_connection($1) result',[K])).refresh_token,'TG-4');
+
+const save=(id,status,amount,email,user)=>rpc(`SELECT public.server_save_subscription($1,$2,$3,$4,$5,now()+interval '30 days',$6) result`,[K,id,status,amount,email,user]);
+assert.equal(await save('pre-ghost','authorized',100,'x@y.z','dddddddd-dddd-4ddd-dddd-dddddddddddd'),false,'Unknown accounts are ignored');
+assert.equal(await save('pre-two','pending',15000,'two@test.demo',two),true);
+assert.equal(await save('pre-two','authorized',null,'',null),true,'Existing row keeps its user, amount and email');
+const row=(await service(`SELECT user_id,status,amount_ars::text amount,payer_email FROM public.resident_subscriptions WHERE mp_preapproval_id='pre-two'`)).rows[0];
+assert.deepEqual(row,{user_id:two,status:'authorized',amount:'15000.00',payer_email:'two@test.demo'});
+await actor(null,'anon');
+assert.deepEqual((await rpc('SELECT public.server_open_subscriptions($1,$2) result',[K,two])).map(r=>r.mp_preapproval_id),['pre-two']);
+await actor(admin);await db.query(`SELECT public.set_billing_settings(true,15000,'Abono mensual')`);
+await actor(two);assert.equal((await claim(two,building_id)).rows.length,1,'Subscription saved by the server grants access');
+await actor(null,'anon');await db.query('SELECT public.server_unlink_mp($1,$2)',[K,admin]);
+assert.equal(await rpc('SELECT public.server_mp_connection($1) result',[K]),null,'Unlink forgets the account');
+assert.equal((await service('SELECT enabled FROM public.billing_settings')).rows[0].enabled,false,'Unlink turns billing off');
+await db.close();console.log('PASS: billing disabled by default, linked account required and tokens server-only, server key guard, admin-only settings, server-only subscription writes, claim gating by authorized subscription, per-user access, privacy and admin overview.');

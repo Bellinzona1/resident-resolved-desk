@@ -26,6 +26,7 @@ En **Cobros**, la administración ve la cuenta vinculada y el estado de cada res
 - Un cambio de monto aplica a las suscripciones nuevas. Las activas conservan el monto con el que se suscribió cada residente.
 - La regla se aplica en la base de datos (política RLS de `claims`), no solo en la pantalla.
 - Los tokens de Mercado Pago se guardan en una tabla que solo puede leer el servidor; ni siquiera los administradores los ven. Las suscripciones también las escribe solo el servidor, y su estado siempre se vuelve a leer desde la API de Mercado Pago.
+- Lovable Cloud no entrega la clave `service_role` de Supabase. El servidor se identifica ante la base con una clave propia, `NEXA_SERVER_KEY`. La base guarda solo su huella SHA-256 y únicamente las funciones `server_*`, que exigen esa clave, pueden escribir la cuenta vinculada y las suscripciones.
 
 ## Configuración inicial (una sola vez, la hace quien publica Nexa)
 
@@ -53,21 +54,30 @@ Son secretas y se usan solo en el servidor. Nunca les pongas el prefijo `VITE_`.
 | `MP_CLIENT_ID` | Client ID de la aplicación de Mercado Pago. |
 | `MP_CLIENT_SECRET` | Client Secret de la aplicación. |
 | `MP_WEBHOOK_SECRET` | Clave secreta del webhook. Con esta variable, Nexa rechaza notificaciones sin firma válida. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clave de servicio del proyecto Supabase, para guardar la cuenta vinculada y el estado de las suscripciones. |
+| `NEXA_SERVER_KEY` | Clave propia del servidor de Nexa para escribir cobros en la base. Su huella SHA-256 está en la migración `20261018180000_billing_server_key.sql`; la clave en sí no está en el repositorio. |
 | `APP_URL` | Opcional. Dominio público, por ejemplo `https://TU-SITIO.netlify.app`. Si falta, se usa el dominio desde el que se abrió Nexa. |
 
-- **Lovable**: agregá `MP_CLIENT_ID`, `MP_CLIENT_SECRET` y `MP_WEBHOOK_SECRET` como secretos del proyecto. Lovable Cloud normalmente ya provee `SUPABASE_SERVICE_ROLE_KEY`. Si el log del servidor muestra `Missing Supabase environment variable(s): SUPABASE_SERVICE_ROLE_KEY`, agregala también.
+El servidor también usa `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`, que ya están configuradas. No hace falta la clave `service_role`.
+
 - **Netlify**: agregá las variables con el ámbito **Functions** únicamente y volvé a desplegar.
+- **Lovable** (si publicás desde ahí): agregalas como secretos del proyecto.
+
+Para cambiar `NEXA_SERVER_KEY`: generá una clave aleatoria larga (por ejemplo, `openssl rand -hex 32`), cargala en el servidor y actualizá la huella en la base con `UPDATE public.nexa_server_key SET key_hash = sha256(convert_to('LA-CLAVE-NUEVA', 'UTF8')) WHERE id;`.
 
 Los administradores no necesitan nada de esto: solo tocan **Vincular con Mercado Pago**.
 
-## Activación pendiente en el entorno real
+## Migraciones
 
-Se preparó `supabase/migrations/20261018120000_resident_subscriptions.sql`. No se ejecutó en la base remota. Aplicala con el proceso habitual de migraciones, después de las anteriores. El SQL:
+`supabase/migrations/20261018120000_resident_subscriptions.sql` (aplicada por Lovable):
 
 - Crea `mercadopago_connection` (la cuenta vinculada y sus tokens, sin acceso desde el navegador), `billing_settings` (una sola fila: activado, monto en ARS y descripción) y `resident_subscriptions` (una fila por suscripción de Mercado Pago).
 - Crea `has_paid_access(uuid)` y reemplaza la política **crear reclamo propio** de `claims` para exigir una suscripción activa cuando el cobro está activado.
 - Crea `set_billing_settings` (solo administradores; exige cuenta vinculada para activar), `admin_mercadopago_status` (cuenta vinculada, sin tokens) y `admin_resident_subscriptions` (listado para administración).
+
+`supabase/migrations/20261018180000_billing_server_key.sql` (pendiente de aplicar):
+
+- Crea `nexa_server_key` con la huella de `NEXA_SERVER_KEY`, sin acceso desde el navegador.
+- Crea las funciones `server_*` con las que el servidor lee y escribe la cuenta vinculada y las suscripciones. Todas rechazan llamadas sin la clave.
 
 Después de aplicarla, configurá la aplicación de Mercado Pago y las variables, desplegá y hacé una prueba completa con cuentas de prueba antes de vincular la cuenta real.
 
