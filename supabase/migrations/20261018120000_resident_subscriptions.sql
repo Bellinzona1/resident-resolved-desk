@@ -90,7 +90,8 @@ BEGIN
     RAISE EXCEPTION 'Vinculá una cuenta de Mercado Pago antes de activar el cobro.';
   END IF;
   UPDATE public.billing_settings
-  SET enabled = _enabled, amount_ars = round(_amount_ars, 2), reason = btrim(_reason), updated_at = now(), updated_by = auth.uid();
+  SET enabled = _enabled, amount_ars = round(_amount_ars, 2), reason = btrim(_reason), updated_at = now(), updated_by = auth.uid()
+  WHERE id;
 END;
 $$;
 
