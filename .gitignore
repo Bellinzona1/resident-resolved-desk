@@ -17,6 +17,11 @@ dist-ssr
 .netlify/
 *.local
 
+# Local environment variables
+.env
+.env.*
+!.env.example
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
